@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TicketCategory {
+  plumbing
+  electrical
+  cleaning_waste
+  security_parking
+  billing_rules
+  general
+}
+
+enum TicketPriority {
+  low
+  medium
+  high
+  emergency
+}
+
+enum TicketStatus {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum ReplyAuthorType {
+  resident
+  staff
+  ai
+  system
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String    @default("agent") // "admin" | "agent"
+  department    String?   // "plumbing" | "electrical" | "cleaning_waste" | "security_parking" | "general"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions        Session[]
+  accounts        Account[]
+  assignedTickets Ticket[]  @relation("AssignedStaff")
+  replies         Reply[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@map("verification")
+}
+
+model Ticket {
+  id             String         @id @default(cuid())
+  ticketNumber   Int            @unique @default(autoincrement())
+  subject        String
+  description    String
+  residentName   String
+  residentEmail  String
+  wing           String?
+  flatNumber     String?
+  category       TicketCategory @default(general)
+  priority       TicketPriority @default(medium)
+  status         TicketStatus   @default(open)
+  source         String         @default("web") // "web" | "email"
+  aiSummary      String?
+  aiAction       String?        // "auto_resolved" | "assigned_staff" | "emergency_alert"
+  emailMessageId String?        @unique
+  emailThreadId  String?
+
+  assignedToId String?
+  assignedTo   User?   @relation("AssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  replies    Reply[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([wing])
+  @@map("ticket")
+}
+
+model Reply {
+  id             String          @id @default(cuid())
+  ticketId       String
+  ticket         Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId       String?
+  author         User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorType     ReplyAuthorType @default(staff)
+  authorName     String
+  body           String
+  isInternal     Boolean         @default(false)
+  emailMessageId String?         @unique
+  createdAt      DateTime        @default(now())
+
+  @@index([ticketId])
+  @@map("reply")
+}
+
+model SyncState {
+  id        String   @id
+  lastUid   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("sync_state")
+}

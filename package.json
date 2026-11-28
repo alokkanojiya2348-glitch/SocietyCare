@@ -1,0 +1,27 @@
+{
+  "name": "society-care",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SocietyCare — Smart Society Complaint & Maintenance Management System",
+  "workspaces": [
+    "core",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build:core": "npm --workspace=core run build",
+    "build:server": "npm --workspace=server run build",
+    "build:client": "npm --workspace=client run build",
+    "build": "npm run build:core && npm run build:server && npm run build:client",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:client": "npm --workspace=client run dev",
+    "dev": "concurrently -n SERVER,CLIENT -c cyan,magenta \"npm run dev:server\" \"npm run dev:client\"",
+    "db:generate": "npm --workspace=server run db:generate",
+    "db:push": "npm --workspace=server run db:push",
+    "db:seed": "npm --workspace=server run db:seed",
+    "typecheck": "npm --workspace=core run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

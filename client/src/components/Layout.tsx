@@ -1,0 +1,108 @@
+import {
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  QrCode,
+  Users,
+} from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { signOut, type AuthUser } from "../lib/api";
+
+interface LayoutProps {
+  user: AuthUser;
+  onLogout: () => void;
+  children: React.ReactNode;
+}
+
+export function Layout({ user, onLogout, children }: LayoutProps) {
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut().catch(() => {});
+    onLogout();
+    navigate("/login");
+  };
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-slate-900 text-white"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    }`;
+
+  return (
+    <div className="min-h-screen bg-slate-50 lg:flex">
+      {/* Sidebar */}
+      <aside className="border-b border-slate-200 bg-white lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">
+        <div className="flex items-center justify-between px-5 py-4 lg:border-b lg:border-slate-100">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-base font-bold tracking-tight text-slate-900">
+                SocietyCare
+              </div>
+              <div className="text-xs text-slate-500">
+                {user.role === "admin" ? "Secretary Console" : "Staff Workspace"}
+              </div>
+            </div>
+          </Link>
+        </div>
+
+        <nav className="flex gap-1 overflow-x-auto px-3 py-2 lg:flex-1 lg:flex-col lg:gap-1 lg:py-4">
+          <NavLink to="/" end className={navLinkClass}>
+            <LayoutDashboard className="h-4 w-4" />
+            Dashboard
+          </NavLink>
+          <NavLink to="/tickets" className={navLinkClass}>
+            <ClipboardList className="h-4 w-4" />
+            Complaints
+          </NavLink>
+          {user.role === "admin" && (
+            <NavLink to="/users" className={navLinkClass}>
+              <Users className="h-4 w-4" />
+              Maintenance Staff
+            </NavLink>
+          )}
+          <div className="lg:mt-4 lg:border-t lg:border-slate-100 lg:pt-4">
+            <Link
+              to="/report"
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+            >
+              <QrCode className="h-4 w-4" />
+              Resident Portal
+            </Link>
+          </div>
+        </nav>
+
+        <div className="hidden border-t border-slate-100 p-4 lg:block">
+          <div className="mb-3 rounded-lg bg-slate-50 p-3">
+            <div className="truncate text-sm font-semibold text-slate-900">
+              {user.name}
+            </div>
+            <div className="truncate text-xs text-slate-500">{user.email}</div>
+            <div className="mt-1.5 inline-flex items-center rounded bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
+              {user.role === "admin"
+                ? "Society Admin"
+                : `Dept: ${user.department || "General"}`}
+            </div>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 px-4 py-6 sm:px-8 lg:py-8">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
+    </div>
+  );
+}
