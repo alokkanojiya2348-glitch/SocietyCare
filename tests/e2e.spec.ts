@@ -3,6 +3,15 @@ import { expect, test } from "@playwright/test";
 const TEST_RESIDENT_EMAIL = "playwright-e2e@societycare.local";
 
 test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
+  test.beforeAll(async () => {
+    await import("../server/src/lib/env.js");
+    const { prisma } = await import("../server/src/lib/prisma.js");
+    await prisma.ticket.deleteMany({
+      where: { residentEmail: TEST_RESIDENT_EMAIL },
+    });
+    await prisma.$disconnect();
+  });
+
   test.afterAll(async () => {
     await import("../server/src/lib/env.js");
     const { prisma } = await import("../server/src/lib/prisma.js");
@@ -37,11 +46,23 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
     await page.getByRole("button", { name: /Check Live Status/i }).click();
 
     await expect(page.getByText("Bathroom washbasin pipe leaking")).toBeVisible();
-    await expect(page.getByText("B-409")).toBeVisible();
-    // Wait for PgBoss + AI triage to assign Plumber
-    await expect(page.getByText(/Ramesh Kumar \(Plumber\)/i)).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.getByText("B-409", { exact: true })).toBeVisible();
+
+    // Poll Track button until PgBoss + AI triage assigns Ramesh Kumar (Plumber)
+    await expect(async () => {
+      const trackBtn = page.getByRole("button", { name: /^Track$/ });
+      await expect(trackBtn).toBeEnabled();
+      await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes("/api/public/complaints/track") && res.status() === 200,
+        ),
+        trackBtn.click(),
+      ]);
+      await expect(page.getByText(/Ramesh Kumar \(Plumber\)/i).first()).toBeVisible({
+        timeout: 1_000,
+      });
+    }).toPass({ intervals: [1_000, 1_500, 2_000], timeout: 25_000 });
   });
 
   test("2. Admin logs in, views dashboard, runs AI Summarize, Polish with AI, and Resolves", async ({
@@ -51,16 +72,18 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
     await page.getByRole("button", { name: /Secretary \(Admin\)/i }).click();
 
     await expect(page.getByText(/Greenwood Residency CHS Overview/i)).toBeVisible();
-    await expect(page.getByText("Alok", { exact: true })).toBeVisible();
+    await expect(page.getByText("Alok", { exact: true }).first()).toBeVisible();
 
     await page.getByRole("link", { name: "Complaints", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: /All Society Complaints/i }),
     ).toBeVisible();
 
-    const complaintLink = page.getByRole("link", {
-      name: "Bathroom washbasin pipe leaking",
-    });
+    const complaintLink = page
+      .getByRole("link", {
+        name: "Bathroom washbasin pipe leaking",
+      })
+      .first();
     await expect(complaintLink).toBeVisible();
     await complaintLink.click();
 
@@ -79,13 +102,11 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
 
     // Change status to Resolved and check timeline notification
     const statusSelect = page
-      .locator("div")
-      .filter({ hasText: /^Status$/ })
+      .locator("label", { hasText: /^Status$/ })
       .locator("..")
-      .locator("select")
-      .first();
+      .locator("select");
     await statusSelect.selectOption("resolved");
-    await expect(page.getByText(/marked as Resolved/i)).toBeVisible({
+    await expect(page.getByText(/marked as Resolved/i).first()).toBeVisible({
       timeout: 10_000,
     });
   });
