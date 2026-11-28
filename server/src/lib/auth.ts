@@ -22,7 +22,13 @@ export const auth = betterAuth({
     if (reqOrigin) {
       try {
         const parsed = new URL(reqOrigin);
-        if (env.NODE_ENV !== "production" || (reqHost && parsed.host === reqHost)) {
+        const isLocalDevHost =
+          env.NODE_ENV !== "production" &&
+          (parsed.hostname === "localhost" ||
+            parsed.hostname === "127.0.0.1" ||
+            parsed.hostname.startsWith("192.168.") ||
+            parsed.hostname.startsWith("10."));
+        if (isLocalDevHost || (reqHost && parsed.host === reqHost)) {
           origins.push(reqOrigin);
         }
       } catch {

@@ -19,9 +19,15 @@
     "db:generate": "npm --workspace=server run db:generate",
     "db:push": "npm --workspace=server run db:push",
     "db:seed": "npm --workspace=server run db:seed",
-    "typecheck": "npm --workspace=core run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck"
+    "typecheck": "npm --workspace=core run typecheck && npm --workspace=server run typecheck && npm --workspace=client run typecheck",
+    "test:unit": "npx tsx --test tests/unit.test.ts",
+    "test:security": "npx tsx --test tests/security.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:all": "npm run test:unit && npm run test:security && npm run test:e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "concurrently": "^9.1.2"
   }
 }

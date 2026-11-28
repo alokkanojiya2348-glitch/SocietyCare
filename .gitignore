@@ -7,3 +7,5 @@ build/
 .DS_Store
 Thumbs.db
 server/prisma/migrations/
+playwright-report/
+test-results/
