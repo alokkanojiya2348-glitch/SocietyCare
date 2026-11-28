@@ -209,4 +209,15 @@ export async function processComplaintWithAi(ticketId: string): Promise<void> {
     inReplyTo: ticket.emailMessageId,
     references: ticket.emailThreadId,
   });
+
+  if (
+    env.ADMIN_ALERT_EMAIL &&
+    env.ADMIN_ALERT_EMAIL.toLowerCase() !== ticket.residentEmail.toLowerCase()
+  ) {
+    await sendEmail({
+      to: env.ADMIN_ALERT_EMAIL,
+      subject: `📋 New Complaint #${ticket.ticketNumber} (${flatLabel}) — ${ticket.subject}`,
+      text: `New complaint submitted by ${ticket.residentName} (${ticket.residentEmail}, ${flatLabel}):\n\n${ticket.description}\n\nCategory: ${CATEGORY_META[classification.category].label}\nPriority: ${classification.priority.toUpperCase()}\nAssigned To: ${staff?.name || "Unassigned"}`,
+    });
+  }
 }

@@ -86,7 +86,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
   };
 
   const handlePolish = async () => {
-    if (!ticket || !replyBody.trim()) return;
+    if (!ticket) return;
     setPolishing(true);
     try {
       const res = await apiFetch<{ polished: string }>(
@@ -244,15 +244,9 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
                 <label className="text-xs font-semibold text-slate-700">
                   Send Update to Resident
                 </label>
-                <button
-                  type="button"
-                  onClick={handlePolish}
-                  disabled={polishing || !replyBody.trim()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                  {polishing ? "Polishing..." : "Polish Reply with AI"}
-                </button>
+                <span className="text-[11px] text-slate-400">
+                  Write a rough note or leave blank &amp; click Polish
+                </span>
               </div>
 
               <textarea
@@ -260,7 +254,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
                 required
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
-                placeholder="Write a quick note (e.g. 'valve replaced, water working now') and click Polish Reply, or write full reply..."
+                placeholder="Write a quick note (e.g. 'valve replaced, water working now') and click Polish, or write full reply..."
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
               />
 
@@ -275,18 +269,30 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
                   Internal staff note only (do not email resident)
                 </label>
 
-                <button
-                  type="submit"
-                  disabled={sending || !replyBody.trim()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  <Send className="h-4 w-4" />
-                  {sending
-                    ? "Sending..."
-                    : isInternal
-                      ? "Save Internal Note"
-                      : "Send Reply & Email"}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePolish}
+                    disabled={polishing}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {polishing ? "Polishing..." : "Polish with AI"}
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={sending || !replyBody.trim()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    <Send className="h-4 w-4" />
+                    {sending
+                      ? "Sending..."
+                      : isInternal
+                        ? "Save Internal Note"
+                        : "Send Reply & Email"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

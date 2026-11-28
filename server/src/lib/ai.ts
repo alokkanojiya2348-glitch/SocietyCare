@@ -96,19 +96,31 @@ export async function polishStaffReply(input: {
   draft: string;
   residentName: string;
   ticketNumber: number;
+  subject?: string;
+  status?: string;
   wing?: string | null;
   flatNumber?: string | null;
 }): Promise<string> {
   const flatLabel = [input.wing, input.flatNumber].filter(Boolean).join("-") || "your flat";
+  const hasDraft = input.draft.trim().length > 0;
 
-  const polished = await generateAiText(`
-Rewrite the following rough maintenance staff note into a polite, clear, professional reply from ${env.SOCIETY_NAME} to resident ${input.residentName} (${flatLabel}) regarding Complaint #${input.ticketNumber}. Keep it concise (2-4 sentences). Do not invent facts not in the draft.
+  const prompt = hasDraft
+    ? `Rewrite the following rough maintenance staff note into a polite, clear, professional reply from ${env.SOCIETY_NAME} to resident ${input.residentName} (${flatLabel}) regarding Complaint #${input.ticketNumber}. Keep it concise (2-4 sentences). Do not invent facts not in the draft.
 
 Rough draft:
-"${input.draft}"
-`);
+"${input.draft.trim()}"`
+    : `Write a polite, concise (2-3 sentences) status update reply from ${env.SOCIETY_NAME} to resident ${input.residentName} (${flatLabel}) regarding Complaint #${input.ticketNumber} ("${input.subject || "Maintenance Request"}", current status: ${input.status || "open"}).`;
 
+  const polished = await generateAiText(prompt);
   if (polished) return polished;
+
+  if (!hasDraft) {
+    const statusMsg =
+      input.status === "resolved" || input.status === "closed"
+        ? `Your complaint regarding "${input.subject || "your request"}" has been resolved. Please let us know if you need any further assistance.`
+        : `Our maintenance team is actively looking into "${input.subject || "your request"}" and will update you shortly.`;
+    return `Dear ${input.residentName},\n\nRegarding Complaint #${input.ticketNumber} (${flatLabel}): ${statusMsg}\n\n— ${env.SOCIETY_NAME} Maintenance Team`;
+  }
 
   return `Dear ${input.residentName},\n\nRegarding your Complaint #${input.ticketNumber} (${flatLabel}): ${input.draft.trim()}\n\nThank you for your patience.\n— ${env.SOCIETY_NAME} Maintenance Team`;
 }

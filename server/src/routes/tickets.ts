@@ -165,7 +165,7 @@ ticketsRouter.patch("/:id", async (req, res, next) => {
           ? null
           : existing.resolvedAt;
 
-    const updated = await prisma.ticket.update({
+    let updated = await prisma.ticket.update({
       where: { id: existing.id },
       data: {
         ...data,
@@ -176,6 +176,62 @@ ticketsRouter.patch("/:id", async (req, res, next) => {
         replies: { orderBy: { createdAt: "asc" } },
       },
     });
+
+    if (data.status && data.status !== existing.status) {
+      const flatLabel =
+        [updated.wing, updated.flatNumber].filter(Boolean).join("-") || "your flat";
+
+      if (data.status === "resolved" || data.status === "closed") {
+        const statusWord = data.status === "resolved" ? "Resolved" : "Closed";
+        const systemMsg = `Complaint #${updated.ticketNumber} marked as ${statusWord} by ${user.name}.`;
+
+        await prisma.reply.create({
+          data: {
+            ticketId: updated.id,
+            authorId: user.id,
+            authorType: "system",
+            authorName: user.name,
+            body: systemMsg,
+          },
+        });
+
+        await sendEmail({
+          to: updated.residentEmail,
+          subject: `✅ [#${updated.ticketNumber}] Complaint ${statusWord} (${flatLabel}) — ${env.SOCIETY_NAME}`,
+          text: `Dear ${updated.residentName},\n\nGood news! Your complaint #${updated.ticketNumber} (${flatLabel}) regarding "${updated.subject}" has been marked as ${statusWord.toUpperCase()} by ${user.name}.\n\nIf you still face any issue, simply reply to this email or check your status on SocietyCare.\n\n— ${env.SOCIETY_NAME}`,
+          inReplyTo: updated.emailMessageId,
+          references: updated.emailThreadId,
+        });
+      } else if (data.status === "in_progress") {
+        const systemMsg = `Work started on Complaint #${updated.ticketNumber} (status updated to In Progress by ${user.name}).`;
+
+        await prisma.reply.create({
+          data: {
+            ticketId: updated.id,
+            authorId: user.id,
+            authorType: "system",
+            authorName: user.name,
+            body: systemMsg,
+          },
+        });
+
+        await sendEmail({
+          to: updated.residentEmail,
+          subject: `🔧 [#${updated.ticketNumber}] Work In Progress (${flatLabel}) — ${env.SOCIETY_NAME}`,
+          text: `Dear ${updated.residentName},\n\nUpdate on your complaint #${updated.ticketNumber} (${flatLabel}) regarding "${updated.subject}": our team has started working on it (status: In Progress).\n\n— ${env.SOCIETY_NAME}`,
+          inReplyTo: updated.emailMessageId,
+          references: updated.emailThreadId,
+        });
+      }
+
+      updated = (await prisma.ticket.findUnique({
+        where: { id: updated.id },
+        include: {
+          assignedTo: { select: { id: true, name: true, email: true, department: true } },
+          replies: { orderBy: { createdAt: "asc" } },
+        },
+      }))!;
+    }
 
     res.json({ ticket: updated });
   } catch (err) {
@@ -293,15 +349,13 @@ ticketsRouter.post("/:id/polish-reply", async (req, res, next) => {
     }
 
     const draft = typeof req.body?.draft === "string" ? req.body.draft.trim() : "";
-    if (!draft) {
-      res.status(400).json({ error: "Write a short draft reply first." });
-      return;
-    }
 
     const polished = await polishStaffReply({
       draft,
       residentName: ticket.residentName,
       ticketNumber: ticket.ticketNumber,
+      subject: ticket.subject,
+      status: ticket.status,
       wing: ticket.wing,
       flatNumber: ticket.flatNumber,
     });

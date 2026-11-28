@@ -11,7 +11,7 @@ interface SeedUser {
 
 const DEMO_USERS: SeedUser[] = [
   {
-    name: "Rajesh Sharma (Secretary)",
+    name: "Alok",
     email: "admin@societycare.local",
     password: "password123",
     role: "admin",
