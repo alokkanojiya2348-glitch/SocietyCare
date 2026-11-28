@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toNodeHandler } from "better-auth/node";
+import * as Sentry from "@sentry/node";
 import cors from "cors";
 import express from "express";
 import { auth } from "./lib/auth.js";
@@ -13,6 +14,14 @@ import { ticketsRouter } from "./routes/tickets.js";
 import { usersRouter } from "./routes/users.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+if (env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: env.SENTRY_DSN,
+    environment: env.NODE_ENV,
+    tracesSampleRate: 1.0,
+  });
+}
 
 const app = express();
 
@@ -52,6 +61,16 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
+// Sentry test endpoint
+app.get("/api/debug-sentry", () => {
+  throw new Error("SocietyCare Sentry Backend Verification Error");
+});
+
+// Setup Sentry Express error monitoring
+if (env.SENTRY_DSN) {
+  Sentry.setupExpressErrorHandler(app);
+}
+
 // Error handler
 app.use(
   (
@@ -61,6 +80,9 @@ app.use(
     _next: express.NextFunction,
   ) => {
     console.error("[Server Error]", err);
+    if (env.SENTRY_DSN) {
+      Sentry.captureException(err);
+    }
     res.status(500).json({ error: err.message || "Internal server error" });
   },
 );

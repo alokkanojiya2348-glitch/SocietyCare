@@ -26,4 +26,7 @@ export const env = {
   GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD || "",
   ADMIN_ALERT_EMAIL: process.env.ADMIN_ALERT_EMAIL || "",
   SOCIETY_NAME: process.env.SOCIETY_NAME || "Greenwood Residency CHS",
+  SENTRY_DSN:
+    process.env.SENTRY_DSN ||
+    "https://d7b9edeca333e911ad0d477b8c05e212@o4512490926833664.ingest.de.sentry.io/4512503441653840",
 };
