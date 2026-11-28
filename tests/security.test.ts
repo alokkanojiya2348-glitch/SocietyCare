@@ -209,3 +209,32 @@ test("Security 6: Malformed inputs return 400 validation errors instead of 500",
   });
   assert.equal(res.status, 400);
 });
+
+test("Security 7: Admin accounts cannot be removed (403)", async () => {
+  // Create another admin to test deletion attempt
+  const createAdminRes = await fetch(`${BASE_URL}/api/users`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: adminCookie },
+    body: JSON.stringify({
+      name: "Second Admin",
+      email: "second-admin@societycare.local",
+      password: "password123",
+      role: "admin",
+    }),
+  });
+  assert.equal(createAdminRes.status, 201);
+  const { user } = await createAdminRes.json();
+
+  // Attempt to delete the admin account
+  const deleteRes = await fetch(`${BASE_URL}/api/users/${user.id}`, {
+    method: "DELETE",
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(deleteRes.status, 403);
+  const data = await deleteRes.json();
+  assert.match(data.error, /Admin accounts cannot be removed/i);
+
+  // Clean up created user in DB
+  const { prisma } = await import("../server/src/lib/prisma.js");
+  await prisma.user.delete({ where: { id: user.id } });
+});

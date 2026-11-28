@@ -113,7 +113,7 @@ usersRouter.patch("/:id", requireAdmin, async (req, res, next) => {
   }
 });
 
-// Delete staff member (Admin only, cannot delete self)
+// Delete staff member (Admin only, cannot delete self or any admin user)
 usersRouter.delete("/:id", requireAdmin, async (req, res, next) => {
   try {
     const id = String(req.params.id);
@@ -121,6 +121,22 @@ usersRouter.delete("/:id", requireAdmin, async (req, res, next) => {
       res.status(400).json({ error: "You cannot delete your own account." });
       return;
     }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, role: true, name: true },
+    });
+
+    if (!targetUser) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+
+    if (targetUser.role === "admin") {
+      res.status(403).json({ error: "Admin accounts cannot be removed." });
+      return;
+    }
+
     await prisma.user.delete({ where: { id } });
     res.json({ ok: true });
   } catch (err) {
