@@ -41,7 +41,7 @@ analyticsRouter.get("/", async (req, res, next) => {
       (t) => t.priority === "emergency" && t.status !== "resolved" && t.status !== "closed",
     );
 
-    const byCategory = TICKET_CATEGORIES.map((cat) => ({
+    const byCategory = (TICKET_CATEGORIES as readonly string[]).map((cat: string) => ({
       category: cat,
       count: tickets.filter((t) => t.category === cat).length,
     }));
