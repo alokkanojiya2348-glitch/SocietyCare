@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Printer,
+  QrCode,
+  X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CATEGORY_META } from "@societycare/core";
@@ -16,6 +19,7 @@ export function HomePage() {
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showQrModal, setShowQrModal] = useState(false);
 
   useEffect(() => {
     apiFetch<AnalyticsResponse>("/api/analytics")
@@ -50,13 +54,23 @@ export function HomePage() {
             Live maintenance workload, wing-wise distribution, and AI auto-resolutions.
           </p>
         </div>
-        <Link
-          to="/tickets"
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
-        >
-          View Complaints Queue
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            <QrCode className="h-4 w-4 text-emerald-600" />
+            Society QR Poster
+          </button>
+          <Link
+            to="/tickets"
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            View Complaints Queue
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
 
       {/* Emergency Alerts Banner */}
@@ -224,6 +238,62 @@ export function HomePage() {
           )}
         </div>
       </div>
+
+      {/* QR Poster Modal */}
+      {showQrModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowQrModal(false)}
+              className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="text-center">
+              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <QrCode className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">
+                Resident Portal QR Code
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Residents can scan this QR code with their mobile phone camera to submit & track complaints.
+              </p>
+
+              <div className="my-5 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-4">
+                <img
+                  src="/qr-code.png"
+                  alt="SocietyCare Resident Portal QR Code"
+                  className="mx-auto h-48 w-48 rounded-lg shadow-xs"
+                />
+                <p className="mt-3 font-mono text-xs font-semibold text-emerald-800">
+                  societycare-0abo.onrender.com/report
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                >
+                  <Printer className="h-4 w-4" />
+                  Print QR Poster
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
