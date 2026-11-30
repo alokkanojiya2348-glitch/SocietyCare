@@ -27,7 +27,7 @@ ticketsRouter.get("/", async (req, res, next) => {
       string | undefined
     >;
 
-    const where: Prisma.TicketWhereInput = {};
+    const where: any = {};
 
     // Maintenance staff (agent) only sees their assigned complaints
     if (user.role !== "admin") {
@@ -73,7 +73,7 @@ ticketsRouter.get("/", async (req, res, next) => {
     });
 
     // Put active emergencies at the top while keeping chronological order otherwise
-    tickets.sort((a, b) => {
+    tickets.sort((a: any, b: any) => {
       const aUrgent = a.priority === "emergency" && a.status !== "resolved" && a.status !== "closed";
       const bUrgent = b.priority === "emergency" && b.status !== "resolved" && b.status !== "closed";
       if (aUrgent !== bUrgent) return aUrgent ? -1 : 1;
@@ -316,7 +316,7 @@ ticketsRouter.post("/:id/summarize", async (req, res, next) => {
       category: ticket.category,
       priority: ticket.priority,
       status: ticket.status,
-      replies: ticket.replies.map((r) => ({
+      replies: (ticket.replies as any[]).map((r: any) => ({
         authorName: r.authorName,
         authorType: r.authorType,
         body: r.body,

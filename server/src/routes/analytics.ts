@@ -30,24 +30,24 @@ analyticsRouter.get("/", async (req, res, next) => {
     });
 
     const total = tickets.length;
-    const openCount = tickets.filter((t) => t.status === "open").length;
-    const inProgressCount = tickets.filter((t) => t.status === "in_progress").length;
+    const openCount = tickets.filter((t: any) => t.status === "open").length;
+    const inProgressCount = tickets.filter((t: any) => t.status === "in_progress").length;
     const resolvedCount = tickets.filter(
-      (t) => t.status === "resolved" || t.status === "closed",
+      (t: any) => t.status === "resolved" || t.status === "closed",
     ).length;
-    const aiAutoResolvedCount = tickets.filter((t) => t.aiAction === "auto_resolved").length;
+    const aiAutoResolvedCount = tickets.filter((t: any) => t.aiAction === "auto_resolved").length;
 
     const emergencyTickets = tickets.filter(
-      (t) => t.priority === "emergency" && t.status !== "resolved" && t.status !== "closed",
+      (t: any) => t.priority === "emergency" && t.status !== "resolved" && t.status !== "closed",
     );
 
     const byCategory = (TICKET_CATEGORIES as readonly string[]).map((cat: string) => ({
       category: cat,
-      count: tickets.filter((t) => t.category === cat).length,
+      count: tickets.filter((t: any) => t.category === cat).length,
     }));
 
     const wingMap = new Map<string, { wing: string; total: number; pending: number }>();
-    for (const t of tickets) {
+    for (const t of tickets as any[]) {
       const w = t.wing || "Other";
       const current = wingMap.get(w) || { wing: w, total: 0, pending: 0 };
       current.total += 1;

@@ -60,7 +60,7 @@ async function pickStaffForCategory(category: TicketCategory) {
 
   if (staffList.length === 0) return null;
   // Assign to technician with the fewest open complaints
-  staffList.sort((a, b) => a._count.assignedTickets - b._count.assignedTickets);
+  staffList.sort((a: any, b: any) => (a._count?.assignedTickets ?? 0) - (b._count?.assignedTickets ?? 0));
   return staffList[0];
 }
 
@@ -121,7 +121,7 @@ export async function processComplaintWithAi(ticketId: string): Promise<void> {
       where: { role: "admin" },
       select: { email: true },
     });
-    const alertRecipients = new Set<string>(admins.map((a) => a.email));
+    const alertRecipients = new Set<string>(admins.map((a: any) => a.email));
     if (env.ADMIN_ALERT_EMAIL) alertRecipients.add(env.ADMIN_ALERT_EMAIL);
 
     for (const adminEmail of alertRecipients) {
