@@ -186,30 +186,30 @@ export function PublicReportPage() {
     <div className="min-h-screen bg-slate-50">
       {/* Top Bar */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white sm:h-10 sm:w-10">
               <Building2 className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">SocietyCare</h1>
-              <p className="text-xs text-slate-500">{societyName} — Resident Helpdesk</p>
+            <div className="min-w-0">
+              <h1 className="text-base font-bold text-slate-900 sm:text-lg">SocietyCare</h1>
+              <p className="truncate text-xs text-slate-500">{societyName} — Resident Helpdesk</p>
             </div>
           </div>
 
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-3.5 sm:py-2"
           >
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            Staff / Secretary Login
+            <span>Staff Login</span>
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             Resident Complaint & Maintenance Portal
           </h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -218,29 +218,29 @@ export function PublicReportPage() {
         </div>
 
         {/* Mode Tabs */}
-        <div className="mb-6 inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div className="mb-6 grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setTab("submit")}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
               tab === "submit"
                 ? "bg-slate-900 text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4 shrink-0" />
             Register Complaint
           </button>
           <button
             type="button"
             onClick={() => setTab("track")}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
               tab === "track"
                 ? "bg-slate-900 text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Search className="h-4 w-4" />
+            <Search className="h-4 w-4 shrink-0" />
             Track Your Complaint
           </button>
         </div>

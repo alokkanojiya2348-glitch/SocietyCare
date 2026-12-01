@@ -129,4 +129,29 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
       page.getByText("Please describe the issue (min 10 characters)"),
     ).toBeVisible();
   });
+
+  test("4. Mobile viewport (375x812) renders Resident Portal & Admin Console without overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+
+    await page.goto("/report");
+    await expect(
+      page.getByRole("heading", { name: /Resident Complaint & Maintenance Portal/i }),
+    ).toBeVisible();
+    const reportOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(reportOverflow).toBe(false);
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: /Secretary \(Admin\)/i }).click();
+    await expect(page.getByText(/Greenwood Residency CHS Overview/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Sign Out/i })).toBeVisible();
+
+    const adminOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(adminOverflow).toBe(false);
+  });
 });

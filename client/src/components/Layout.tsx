@@ -51,7 +51,7 @@ export function Layout({ user, onLogout, children }: LayoutProps) {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
       isActive
         ? "bg-slate-900 text-white"
         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -61,9 +61,9 @@ export function Layout({ user, onLogout, children }: LayoutProps) {
     <div className="min-h-screen bg-slate-50 lg:flex">
       {/* Sidebar */}
       <aside className="border-b border-slate-200 bg-white lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between px-5 py-4 lg:border-b lg:border-slate-100">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 lg:border-b lg:border-slate-100">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
               <Building2 className="h-5 w-5" />
             </div>
             <div>
@@ -75,6 +75,15 @@ export function Layout({ user, onLogout, children }: LayoutProps) {
               </div>
             </div>
           </Link>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:hidden"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </button>
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-3 py-2 lg:flex-1 lg:flex-col lg:gap-1 lg:py-4">
@@ -92,10 +101,10 @@ export function Layout({ user, onLogout, children }: LayoutProps) {
               Maintenance Staff
             </NavLink>
           )}
-          <div className="lg:mt-4 lg:border-t lg:border-slate-100 lg:pt-4">
+          <div className="shrink-0 lg:mt-4 lg:border-t lg:border-slate-100 lg:pt-4">
             <Link
               to="/report"
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+              className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
             >
               <QrCode className="h-4 w-4" />
               Resident Portal
