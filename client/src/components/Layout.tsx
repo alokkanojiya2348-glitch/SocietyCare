@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Building2,
   ClipboardList,
@@ -6,8 +7,10 @@ import {
   QrCode,
   Users,
 } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { signOut, type AuthUser } from "../lib/api";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { apiFetch, signOut, type AnalyticsResponse, type AuthUser } from "../lib/api";
+
+const BASE_TITLE = "SocietyCare — Society Complaint & Maintenance Portal";
 
 interface LayoutProps {
   user: AuthUser;
@@ -17,6 +20,29 @@ interface LayoutProps {
 
 export function Layout({ user, onLogout, children }: LayoutProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+
+    const refreshTabCount = () => {
+      apiFetch<AnalyticsResponse>("/api/analytics")
+        .then((res) => {
+          if (!active) return;
+          const pending = res.summary.pending;
+          document.title = pending > 0 ? `(${pending}) ${BASE_TITLE}` : BASE_TITLE;
+        })
+        .catch(() => {});
+    };
+
+    refreshTabCount();
+    const timer = window.setInterval(refreshTabCount, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.title = BASE_TITLE;
+    };
+  }, [location.pathname]);
 
   const handleSignOut = async () => {
     await signOut().catch(() => {});
