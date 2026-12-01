@@ -1,8 +1,13 @@
 import { Router } from "express";
-import { publicComplaintSchema, trackComplaintSchema } from "@societycare/core";
+import {
+  publicComplaintSchema,
+  publicReplySchema,
+  trackComplaintSchema,
+} from "@societycare/core";
 import { env } from "../lib/env.js";
 import { prisma } from "../lib/prisma.js";
 import { enqueueComplaintProcessing } from "../lib/queue.js";
+import { sendEmail } from "../lib/send-email.js";
 
 export const publicComplaintsRouter = Router();
 
@@ -121,6 +126,91 @@ publicComplaintsRouter.get("/track", async (req, res, next) => {
         resolvedAt: ticket.resolvedAt,
         replies: ticket.replies,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Resident adds a follow-up reply or reopens a resolved complaint (verified by ticketNumber + email)
+publicComplaintsRouter.post("/reply", async (req, res, next) => {
+  try {
+    const parsed = publicReplySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message || "Invalid reply data",
+      });
+      return;
+    }
+
+    const { ticketNumber, email, body, reopen } = parsed.data;
+    const ticket = await prisma.ticket.findFirst({
+      where: {
+        ticketNumber,
+        residentEmail: email.toLowerCase(),
+      },
+      include: {
+        assignedTo: { select: { email: true, name: true } },
+      },
+    });
+
+    if (!ticket) {
+      res.status(404).json({
+        error: "No matching complaint found for that Complaint ID and Email.",
+      });
+      return;
+    }
+
+    const shouldReopen =
+      reopen && (ticket.status === "resolved" || ticket.status === "closed");
+
+    const reply = await prisma.reply.create({
+      data: {
+        ticketId: ticket.id,
+        authorType: "resident",
+        authorName: ticket.residentName,
+        body: shouldReopen ? `${body}\n\n[Complaint reopened by resident]` : body,
+        isInternal: false,
+      },
+      select: {
+        id: true,
+        authorType: true,
+        authorName: true,
+        body: true,
+        createdAt: true,
+      },
+    });
+
+    let nextStatus = ticket.status;
+    let nextResolvedAt = ticket.resolvedAt;
+    if (shouldReopen) {
+      const updated = await prisma.ticket.update({
+        where: { id: ticket.id },
+        data: { status: "open", resolvedAt: null },
+        select: { status: true, resolvedAt: true },
+      });
+      nextStatus = updated.status;
+      nextResolvedAt = updated.resolvedAt;
+    }
+
+    const recipients = new Set<string>();
+    if (ticket.assignedTo?.email) recipients.add(ticket.assignedTo.email);
+    if (env.ADMIN_ALERT_EMAIL) recipients.add(env.ADMIN_ALERT_EMAIL);
+
+    const flatLabel =
+      [ticket.wing, ticket.flatNumber].filter(Boolean).join("-") || "Unspecified Flat";
+    for (const staffEmail of recipients) {
+      await sendEmail({
+        to: staffEmail,
+        subject: `${shouldReopen ? "🔄 [REOPENED] " : "💬 "}[#${ticket.ticketNumber}] Resident Update (${flatLabel}) — ${ticket.subject}`,
+        text: `${ticket.residentName} (${flatLabel}) ${shouldReopen ? "reopened" : "replied to"} Complaint #${ticket.ticketNumber}:\n\n${body}\n\n— ${env.SOCIETY_NAME}`,
+      });
+    }
+
+    res.status(201).json({
+      reply,
+      status: nextStatus,
+      resolvedAt: nextResolvedAt,
     });
   } catch (err) {
     next(err);

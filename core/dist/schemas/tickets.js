@@ -24,6 +24,15 @@ export const trackComplaintSchema = z.object({
         .positive("Enter a valid complaint ID"),
     email: z.string().trim().email("Please enter a valid registered email"),
 });
+export const publicReplySchema = z.object({
+    ticketNumber: z.coerce
+        .number({ invalid_type_error: "Enter a valid complaint ID" })
+        .int("Enter a valid complaint ID")
+        .positive("Enter a valid complaint ID"),
+    email: z.string().trim().email("Please enter a valid registered email"),
+    body: z.string().trim().min(2, "Reply must be at least 2 characters").max(5000),
+    reopen: z.boolean().optional().default(false),
+});
 export const updateTicketSchema = z.object({
     status: z.enum(TICKET_STATUSES).optional(),
     priority: z.enum(TICKET_PRIORITIES).optional(),

@@ -44,6 +44,23 @@ export declare const trackComplaintSchema: z.ZodObject<{
     ticketNumber: number;
 }>;
 export type TrackComplaintInput = z.infer<typeof trackComplaintSchema>;
+export declare const publicReplySchema: z.ZodObject<{
+    ticketNumber: z.ZodNumber;
+    email: z.ZodString;
+    body: z.ZodString;
+    reopen: z.ZodDefault<z.ZodOptional<z.ZodBoolean>>;
+}, "strip", z.ZodTypeAny, {
+    email: string;
+    ticketNumber: number;
+    body: string;
+    reopen: boolean;
+}, {
+    email: string;
+    ticketNumber: number;
+    body: string;
+    reopen?: boolean | undefined;
+}>;
+export type PublicReplyInput = z.infer<typeof publicReplySchema>;
 export declare const updateTicketSchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<["open", "in_progress", "resolved", "closed"]>>;
     priority: z.ZodOptional<z.ZodEnum<["low", "medium", "high", "emergency"]>>;

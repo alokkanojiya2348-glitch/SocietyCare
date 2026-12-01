@@ -1,0 +1,15 @@
+name: Keep Render Backend Warm
+
+on:
+  schedule:
+    # Ping /api/health every 10 minutes to minimize Render free-tier cold starts
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping SocietyCare /api/health
+        run: |
+          curl -fsSL https://societycare-0abo.onrender.com/api/health

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  RotateCcw,
   Search,
   Send,
   ShieldCheck,
@@ -11,6 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import {
   publicComplaintSchema,
+  publicReplySchema,
   SOCIETY_WINGS,
   trackComplaintSchema,
 } from "@societycare/core";
@@ -93,6 +95,13 @@ export function PublicReportPage() {
   const [trackFieldErrors, setTrackFieldErrors] = useState<FieldErrors>({});
   const [trackAttempted, setTrackAttempted] = useState(false);
   const [trackedTicket, setTrackedTicket] = useState<TrackedTicket | null>(null);
+  const [trackedEmail, setTrackedEmail] = useState("");
+
+  // Follow-up reply / reopen state
+  const [replyBody, setReplyBody] = useState("");
+  const [reopenTicket, setReopenTicket] = useState(false);
+  const [replySending, setReplySending] = useState(false);
+  const [replyError, setReplyError] = useState("");
 
   useEffect(() => {
     apiFetch<{ societyName: string }>("/api/public/complaints/info")
@@ -169,6 +178,10 @@ export function PublicReportPage() {
         `/api/public/complaints/track?${qs.toString()}`,
       );
       setTrackedTicket(data.ticket);
+      setTrackedEmail(res.data.email);
+      setReplyBody("");
+      setReopenTicket(false);
+      setReplyError("");
     } catch (err) {
       setTrackError((err as Error).message);
     } finally {
@@ -180,6 +193,48 @@ export function PublicReportPage() {
     e.preventDefault();
     setTrackAttempted(true);
     await fetchTracked(trackId, trackEmail);
+  };
+
+  const handlePublicReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trackedTicket) return;
+    setReplyError("");
+
+    const res = validateWithSchema(publicReplySchema, {
+      ticketNumber: trackedTicket.ticketNumber,
+      email: trackedEmail || trackEmail,
+      body: replyBody,
+      reopen: reopenTicket,
+    });
+    if (!res.success) {
+      setReplyError(res.errors.body || res.errors.email || "Reply must be at least 2 characters");
+      return;
+    }
+
+    setReplySending(true);
+    try {
+      const apiRes = await apiFetch<{
+        reply: ReplyItem;
+        status: TrackedTicket["status"];
+        resolvedAt: string | null;
+      }>("/api/public/complaints/reply", {
+        method: "POST",
+        body: JSON.stringify(res.data),
+      });
+
+      setTrackedTicket({
+        ...trackedTicket,
+        status: apiRes.status,
+        resolvedAt: apiRes.resolvedAt,
+        replies: [...trackedTicket.replies, apiRes.reply],
+      });
+      setReplyBody("");
+      setReopenTicket(false);
+    } catch (err) {
+      setReplyError((err as Error).message);
+    } finally {
+      setReplySending(false);
+    }
   };
 
   return (
@@ -624,7 +679,9 @@ export function PublicReportPage() {
                           className={`rounded-xl border p-3.5 text-sm ${
                             r.authorType === "ai"
                               ? "border-emerald-200 bg-emerald-50/70"
-                              : "border-slate-200 bg-slate-50"
+                              : r.authorType === "resident"
+                                ? "border-sky-200 bg-sky-50/70"
+                                : "border-slate-200 bg-slate-50"
                           }`}
                         >
                           <div className="mb-1 flex items-center justify-between text-xs">
@@ -641,6 +698,70 @@ export function PublicReportPage() {
                     </div>
                   )}
                 </div>
+
+                {/* Resident Follow-up & Reopen Form */}
+                <form
+                  onSubmit={handlePublicReply}
+                  noValidate
+                  className="mt-6 space-y-3 border-t border-slate-100 pt-5"
+                >
+                  <label className="block text-xs font-bold tracking-wide text-slate-700 uppercase">
+                    Send Follow-up Update
+                  </label>
+                  <div>
+                    <textarea
+                      rows={3}
+                      value={replyBody}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplyBody(val);
+                        if (replyError && val.trim().length >= 2) {
+                          setReplyError("");
+                        }
+                      }}
+                      placeholder="Add a follow-up note or question for the maintenance team..."
+                      aria-invalid={Boolean(replyError)}
+                      className={fieldClass(Boolean(replyError))}
+                    />
+                    <FieldError message={replyError} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {trackedTicket.status === "resolved" ||
+                    trackedTicket.status === "closed" ? (
+                      <label className="flex items-center gap-2 text-xs font-medium text-amber-800">
+                        <input
+                          type="checkbox"
+                          checked={reopenTicket}
+                          onChange={(e) => setReopenTicket(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                        Issue not fixed? Re-open this complaint
+                      </label>
+                    ) : (
+                      <span className="text-xs text-slate-500">
+                        Your message will alert the assigned staff.
+                      </span>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={replySending}
+                      className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 sm:text-sm"
+                    >
+                      {reopenTicket ? (
+                        <RotateCcw className="h-4 w-4" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                      {replySending
+                        ? "Sending..."
+                        : reopenTicket
+                          ? "Re-open & Send Reply"
+                          : "Send Follow-up"}
+                    </button>
+                  </div>
+                </form>
               </div>
             )}
           </div>

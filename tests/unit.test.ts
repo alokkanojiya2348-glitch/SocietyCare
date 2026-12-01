@@ -6,6 +6,7 @@ import {
   createStaffSchema,
   loginSchema,
   publicComplaintSchema,
+  publicReplySchema,
   TICKET_CATEGORIES,
   TICKET_PRIORITIES,
   trackComplaintSchema,
@@ -129,4 +130,25 @@ test("Unit 7: loginSchema validates email format and required password", () => {
     assert.ok(messages.includes("Please enter a valid email"));
     assert.ok(messages.includes("Password is required"));
   }
+});
+
+test("Unit 8: publicReplySchema validates resident follow-up and reopen payload", () => {
+  const valid = publicReplySchema.safeParse({
+    ticketNumber: "42",
+    email: "resident@example.com",
+    body: "Water started leaking again today morning.",
+    reopen: true,
+  });
+  assert.equal(valid.success, true);
+  if (valid.success) {
+    assert.equal(valid.data.ticketNumber, 42);
+    assert.equal(valid.data.reopen, true);
+  }
+
+  const invalid = publicReplySchema.safeParse({
+    ticketNumber: "42",
+    email: "resident@example.com",
+    body: "a",
+  });
+  assert.equal(invalid.success, false);
 });

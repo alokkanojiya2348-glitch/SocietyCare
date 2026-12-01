@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const TEST_RESIDENT_EMAIL = "playwright-e2e@societycare.local";
+let createdTicketNumber = "";
 
 test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
   test.beforeAll(async () => {
@@ -42,7 +43,13 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
 
     await page.getByRole("button", { name: /Submit Complaint/i }).click();
 
-    await expect(page.getByText(/Complaint #\d+ Registered!/i)).toBeVisible();
+    const banner = page.getByText(/Complaint #\d+ Registered!/i);
+    await expect(banner).toBeVisible();
+    const bannerText = (await banner.textContent()) || "";
+    const match = bannerText.match(/Complaint #(\d+)/i);
+    createdTicketNumber = match ? match[1] : "";
+    expect(createdTicketNumber).not.toBe("");
+
     await page.getByRole("button", { name: /Check Live Status/i }).click();
 
     await expect(page.getByText("Bathroom washbasin pipe leaking")).toBeVisible();
@@ -153,5 +160,30 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(adminOverflow).toBe(false);
+  });
+
+  test("5. Resident tracks resolved complaint, posts follow-up, and reopens it", async ({
+    page,
+  }) => {
+    await page.goto("/report");
+    await page.getByRole("button", { name: /Track Your Complaint/i }).click();
+
+    await page.getByPlaceholder("e.g. 2").fill(createdTicketNumber);
+    await page.getByPlaceholder("rohit.b402@example.com").fill(TEST_RESIDENT_EMAIL);
+    await page.getByRole("button", { name: /^Track$/ }).click();
+
+    await expect(page.getByText("Bathroom washbasin pipe leaking")).toBeVisible();
+    await expect(page.getByText(/Re-open this complaint/i)).toBeVisible();
+
+    await page
+      .getByPlaceholder(/Add a follow-up note or question/i)
+      .fill("Water is still dripping slightly under the sink.");
+    await page.getByLabel(/Re-open this complaint/i).check();
+    await page.getByRole("button", { name: /Re-open & Send Reply/i }).click();
+
+    await expect(
+      page.getByText(/Water is still dripping slightly under the sink\./i),
+    ).toBeVisible();
+    await expect(page.getByText(/^Open$/).first()).toBeVisible();
   });
 });

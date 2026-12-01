@@ -238,3 +238,17 @@ test("Security 7: Admin accounts cannot be removed (403)", async () => {
   const { prisma } = await import("../server/src/lib/prisma.js");
   await prisma.user.delete({ where: { id: user.id } });
 });
+
+test("Security 8: Resident follow-up reply requires matching email (404 on mismatch)", async () => {
+  const res = await fetch(`${BASE_URL}/api/public/complaints/reply`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      ticketNumber: electricianTicketNumber,
+      email: "attacker@example.com",
+      body: "Hijack attempt on another resident's ticket",
+      reopen: true,
+    }),
+  });
+  assert.equal(res.status, 404);
+});
