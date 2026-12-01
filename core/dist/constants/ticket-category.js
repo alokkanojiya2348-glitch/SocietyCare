@@ -39,9 +39,9 @@ export const CATEGORY_META = {
     },
     general: {
         label: "General Maintenance",
-        description: "Other common area or society requests",
-        department: null,
-        departmentLabel: "General Staff",
+        description: "Doors, windows, carpentry, tiles, wall/civil & other repairs",
+        department: "general",
+        departmentLabel: "General Maintenance",
     },
 };
 export const TICKET_PRIORITIES = ["low", "medium", "high", "emergency"];

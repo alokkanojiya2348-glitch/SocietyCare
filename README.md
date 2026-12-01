@@ -79,6 +79,7 @@
 | **Electrician (Agent)** | Suresh Verma | `electrician@societycare.local` | `password123` |
 | **Housekeeping (Agent)** | Mahesh Patil | `cleaning@societycare.local` | `password123` |
 | **Security (Agent)** | Vikram Singh | `security@societycare.local` | `password123` |
+| **Handyman / Carpenter (Agent)** | Manoj Tiwari | `maintenance@societycare.local` | `password123` |
 
 ---
 

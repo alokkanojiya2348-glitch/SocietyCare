@@ -45,6 +45,13 @@ const DEMO_USERS: SeedUser[] = [
     role: "agent",
     department: "security_parking",
   },
+  {
+    name: "Manoj Tiwari (Handyman / Carpenter)",
+    email: "maintenance@societycare.local",
+    password: "password123",
+    role: "agent",
+    department: "general",
+  },
 ];
 
 async function ensureUser(u: SeedUser) {

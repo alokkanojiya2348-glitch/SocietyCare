@@ -13,6 +13,7 @@ const DEMO_ACCOUNTS = [
   { label: "Secretary (Admin)", email: "admin@societycare.local" },
   { label: "Plumber", email: "plumber@societycare.local" },
   { label: "Electrician", email: "electrician@societycare.local" },
+  { label: "Handyman (General)", email: "maintenance@societycare.local" },
 ];
 
 export function LoginPage({ onLogin }: LoginPageProps) {

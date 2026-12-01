@@ -80,7 +80,13 @@ function fallbackClassify(input: {
     category = "cleaning_waste";
   } else if (/\b(gate|cctv|security|guard|parking|car|bike|visitor|sticker|vehicle)\b/.test(combined)) {
     category = "security_parking";
-  } else if (/\b(bill|maintenance|noc|rule|timing|timings|fee|upi|payment|shifting|renovation)\b/.test(combined)) {
+  } else if (
+    /\b(door|window|glass|tile|tiles|wall|ceiling|plaster|carpenter|wood|furniture|lock|handle|hinge|grill|paint|seepage|crack|cracked|damage|damaged|broken|repair)\b/.test(
+      combined,
+    )
+  ) {
+    category = "general";
+  } else if (/\b(bill|maintenance bill|maintenance fee|maintenance charge|noc|rule|rules|timing|timings|fee|upi|payment|shifting|renovation)\b/.test(combined)) {
     category = "billing_rules";
   }
 
@@ -136,8 +142,12 @@ Analyze the resident's message and return ONLY valid JSON with these fields:
 Priority rules:
 - "emergency": life/safety hazard, lift stuck with person inside, fire, smoke, gas smell, short circuit/sparks, major flooding/burst pipe.
 - "high": no water in flat/wing, lift breakdown, power outage, main gate/security failure, active leakage.
-- "medium": normal plumbing/electrical/cleaning/parking repair or complaint.
+- "medium": normal plumbing/electrical/cleaning/parking/carpentry/civil repair or breakage complaint.
 - "low": general questions, rule inquiries, minor cosmetic issues.
+
+Category guidance:
+- "general": doors, windows, locks, tiles, walls, seepage, furniture, carpentry, masonry, or any physical breakage/damage not covered by plumbing/electrical/cleaning/security.
+- "billing_rules": maintenance bills, UPI/payment, NOC, society rules, timings.
 
 Knowledge Base reference:
 ${kb}

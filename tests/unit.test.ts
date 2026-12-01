@@ -87,6 +87,7 @@ test("Unit 5: CATEGORY_META maps physical categories to technician departments",
   assert.equal(CATEGORY_META.electrical.department, "electrical");
   assert.equal(CATEGORY_META.cleaning_waste.department, "cleaning_waste");
   assert.equal(CATEGORY_META.security_parking.department, "security_parking");
+  assert.equal(CATEGORY_META.general.department, "general");
   assert.equal(CATEGORY_META.billing_rules.department, null);
   assert.ok(TICKET_CATEGORIES.includes("plumbing"));
   assert.ok(TICKET_PRIORITIES.includes("emergency"));
@@ -111,6 +112,13 @@ test("Unit 6: classifyTicket detects emergency, plumbing, and wing/flat from tex
   });
   assert.equal(plumbing.category, "plumbing");
   assert.equal(plumbing.isInfoQuery, false);
+
+  const general = await classifyTicket({
+    subject: "Main door lock broken and tile cracked",
+    description: "Need maintenance for broken door handle and wall plaster damage in A-305.",
+  });
+  assert.equal(general.category, "general");
+  assert.equal(general.isInfoQuery, false);
 });
 
 test("Unit 7: loginSchema validates email format and required password", () => {

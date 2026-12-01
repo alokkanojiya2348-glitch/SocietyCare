@@ -27,12 +27,17 @@ export function isAiEnabled(): boolean {
   return aiClient !== null;
 }
 
+const AI_TIMEOUT_MS = 8_000;
+
 export async function generateAiText(prompt: string): Promise<string | null> {
   if (!aiClient) return null;
   try {
     const response = await aiClient.models.generateContent({
       model: env.GEMINI_MODEL,
       contents: prompt,
+      config: {
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS),
+      },
     });
     return response.text?.trim() || null;
   } catch (err) {
@@ -49,6 +54,7 @@ export async function generateAiJson<T>(prompt: string): Promise<T | null> {
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        abortSignal: AbortSignal.timeout(AI_TIMEOUT_MS),
       },
     });
     const raw = response.text?.trim();
