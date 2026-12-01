@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Building2, LogIn, QrCode } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { loginSchema } from "@societycare/core";
 import { signInEmail, type AuthUser } from "../lib/api";
+import { FieldError, fieldClass, validateWithSchema, type FieldErrors } from "../lib/validation";
 
 interface LoginPageProps {
   onLogin: (user: AuthUser) => void;
@@ -19,9 +21,21 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const validateFields = (nextEmail: string, nextPassword: string) => {
+    const res = validateWithSchema(loginSchema, {
+      email: nextEmail,
+      password: nextPassword,
+    });
+    setFieldErrors(res.errors);
+    return res;
+  };
 
   const doLogin = async (loginEmail: string, loginPass: string) => {
     setError("");
+    setFieldErrors({});
     setLoading(true);
     try {
       const user = await signInEmail(loginEmail, loginPass);
@@ -36,7 +50,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await doLogin(email, password);
+    setSubmitted(true);
+    setError("");
+    const res = validateFields(email, password);
+    if (!res.success) return;
+    await doLogin(res.data.email, res.data.password);
   };
 
   return (
@@ -55,19 +73,32 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Staff Email
               </label>
               <input
                 type="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmail(val);
+                  if (submitted || fieldErrors.email) {
+                    validateFields(val, password);
+                  }
+                }}
+                onBlur={() => {
+                  if (submitted || email.trim().length > 0) {
+                    const res = validateWithSchema(loginSchema, { email, password });
+                    setFieldErrors((prev) => ({ ...prev, email: res.errors.email || "" }));
+                  }
+                }}
                 placeholder="admin@societycare.local"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                aria-invalid={Boolean(fieldErrors.email)}
+                className={fieldClass(Boolean(fieldErrors.email))}
               />
+              <FieldError message={fieldErrors.email} />
             </div>
 
             <div>
@@ -76,12 +107,28 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               </label>
               <input
                 type="password"
-                required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPassword(val);
+                  if (submitted || fieldErrors.password) {
+                    validateFields(email, val);
+                  }
+                }}
+                onBlur={() => {
+                  if (submitted) {
+                    const res = validateWithSchema(loginSchema, { email, password });
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      password: res.errors.password || "",
+                    }));
+                  }
+                }}
+                placeholder="Enter your password"
+                aria-invalid={Boolean(fieldErrors.password)}
+                className={fieldClass(Boolean(fieldErrors.password))}
               />
+              <FieldError message={fieldErrors.password} />
             </div>
 
             {error && (

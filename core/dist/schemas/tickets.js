@@ -13,9 +13,16 @@ export const publicComplaintSchema = z.object({
     subject: z.string().trim().min(4, "Subject must be at least 4 characters").max(200),
     description: z.string().trim().min(10, "Please describe the issue (min 10 characters)").max(5000),
 });
+export const loginSchema = z.object({
+    email: z.string().trim().email("Please enter a valid email"),
+    password: z.string().min(1, "Password is required"),
+});
 export const trackComplaintSchema = z.object({
-    ticketNumber: z.coerce.number().int().positive("Enter a valid complaint ID"),
-    email: z.string().trim().email("Enter the email used while submitting"),
+    ticketNumber: z.coerce
+        .number({ invalid_type_error: "Enter a valid complaint ID" })
+        .int("Enter a valid complaint ID")
+        .positive("Enter a valid complaint ID"),
+    email: z.string().trim().email("Please enter a valid registered email"),
 });
 export const updateTicketSchema = z.object({
     status: z.enum(TICKET_STATUSES).optional(),
@@ -36,8 +43,8 @@ export const createReplySchema = z.object({
     isInternal: z.boolean().optional().default(false),
 });
 export const createStaffSchema = z.object({
-    name: z.string().trim().min(2, "Name is required").max(100),
-    email: z.string().trim().email("Valid email required"),
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+    email: z.string().trim().email("Please enter a valid email"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     role: z.enum(USER_ROLES).default("agent"),
     department: z.enum(STAFF_DEPARTMENTS).nullable().optional(),

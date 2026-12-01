@@ -22,15 +22,26 @@ export declare const publicComplaintSchema: z.ZodObject<{
     description: string;
 }>;
 export type PublicComplaintInput = z.infer<typeof publicComplaintSchema>;
+export declare const loginSchema: z.ZodObject<{
+    email: z.ZodString;
+    password: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    email: string;
+    password: string;
+}, {
+    email: string;
+    password: string;
+}>;
+export type LoginInput = z.infer<typeof loginSchema>;
 export declare const trackComplaintSchema: z.ZodObject<{
     ticketNumber: z.ZodNumber;
     email: z.ZodString;
 }, "strip", z.ZodTypeAny, {
-    ticketNumber: number;
     email: string;
+    ticketNumber: number;
 }, {
-    ticketNumber: number;
     email: string;
+    ticketNumber: number;
 }>;
 export type TrackComplaintInput = z.infer<typeof trackComplaintSchema>;
 export declare const updateTicketSchema: z.ZodObject<{
@@ -75,14 +86,14 @@ export declare const createStaffSchema: z.ZodObject<{
     department: z.ZodOptional<z.ZodNullable<z.ZodEnum<["plumbing", "electrical", "cleaning_waste", "security_parking", "general"]>>>;
 }, "strip", z.ZodTypeAny, {
     email: string;
-    name: string;
     password: string;
+    name: string;
     role: "admin" | "agent";
     department?: "plumbing" | "electrical" | "cleaning_waste" | "security_parking" | "general" | null | undefined;
 }, {
     email: string;
-    name: string;
     password: string;
+    name: string;
     role?: "admin" | "agent" | undefined;
     department?: "plumbing" | "electrical" | "cleaning_waste" | "security_parking" | "general" | null | undefined;
 }>;

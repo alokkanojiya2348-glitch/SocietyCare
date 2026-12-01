@@ -23,9 +23,19 @@ export const publicComplaintSchema = z.object({
 
 export type PublicComplaintInput = z.infer<typeof publicComplaintSchema>;
 
+export const loginSchema = z.object({
+  email: z.string().trim().email("Please enter a valid email"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
 export const trackComplaintSchema = z.object({
-  ticketNumber: z.coerce.number().int().positive("Enter a valid complaint ID"),
-  email: z.string().trim().email("Enter the email used while submitting"),
+  ticketNumber: z.coerce
+    .number({ invalid_type_error: "Enter a valid complaint ID" })
+    .int("Enter a valid complaint ID")
+    .positive("Enter a valid complaint ID"),
+  email: z.string().trim().email("Please enter a valid registered email"),
 });
 
 export type TrackComplaintInput = z.infer<typeof trackComplaintSchema>;
@@ -55,8 +65,8 @@ export const createReplySchema = z.object({
 export type CreateReplyInput = z.infer<typeof createReplySchema>;
 
 export const createStaffSchema = z.object({
-  name: z.string().trim().min(2, "Name is required").max(100),
-  email: z.string().trim().email("Valid email required"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Please enter a valid email"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(USER_ROLES).default("agent"),
   department: z.enum(STAFF_DEPARTMENTS).nullable().optional(),

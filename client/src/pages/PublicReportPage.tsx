@@ -9,8 +9,18 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { SOCIETY_WINGS } from "@societycare/core";
+import {
+  publicComplaintSchema,
+  SOCIETY_WINGS,
+  trackComplaintSchema,
+} from "@societycare/core";
 import { apiFetch, type ReplyItem } from "../lib/api";
+import {
+  FieldError,
+  fieldClass,
+  validateWithSchema,
+  type FieldErrors,
+} from "../lib/validation";
 import {
   CategoryBadge,
   FlatBadge,
@@ -67,6 +77,8 @@ export function PublicReportPage() {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [submitFieldErrors, setSubmitFieldErrors] = useState<FieldErrors>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [createdTicket, setCreatedTicket] = useState<{
     ticketNumber: number;
     wing: string | null;
@@ -78,6 +90,8 @@ export function PublicReportPage() {
   const [trackEmail, setTrackEmail] = useState("");
   const [tracking, setTracking] = useState(false);
   const [trackError, setTrackError] = useState("");
+  const [trackFieldErrors, setTrackFieldErrors] = useState<FieldErrors>({});
+  const [trackAttempted, setTrackAttempted] = useState(false);
   const [trackedTicket, setTrackedTicket] = useState<TrackedTicket | null>(null);
 
   useEffect(() => {
@@ -86,29 +100,43 @@ export function PublicReportPage() {
       .catch(() => {});
   }, []);
 
+  const validateComplaintForm = (
+    next = {
+      residentName,
+      residentEmail,
+      wing,
+      flatNumber,
+      subject,
+      description,
+    },
+  ) => {
+    const res = validateWithSchema(publicComplaintSchema, next);
+    setSubmitFieldErrors(res.errors);
+    return res;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
+    setSubmitAttempted(true);
+    const res = validateComplaintForm();
+    if (!res.success) return;
+
     setSubmitting(true);
     try {
       const data = await apiFetch<{
         ticket: { ticketNumber: number; wing: string | null; flatNumber: string | null };
       }>("/api/public/complaints", {
         method: "POST",
-        body: JSON.stringify({
-          residentName,
-          residentEmail,
-          wing,
-          flatNumber,
-          subject,
-          description,
-        }),
+        body: JSON.stringify(res.data),
       });
       setCreatedTicket(data.ticket);
       setTrackId(String(data.ticket.ticketNumber));
-      setTrackEmail(residentEmail);
+      setTrackEmail(res.data.residentEmail);
       setSubject("");
       setDescription("");
+      setSubmitFieldErrors({});
+      setSubmitAttempted(false);
     } catch (err) {
       setSubmitError((err as Error).message);
     } finally {
@@ -116,14 +144,26 @@ export function PublicReportPage() {
     }
   };
 
+  const validateTrackForm = (nextTicket = trackId, nextEmail = trackEmail) => {
+    const res = validateWithSchema(trackComplaintSchema, {
+      ticketNumber: nextTicket,
+      email: nextEmail,
+    });
+    setTrackFieldErrors(res.errors);
+    return res;
+  };
+
   const fetchTracked = async (numStr: string, emailStr: string) => {
     setTrackError("");
+    const res = validateTrackForm(numStr, emailStr);
+    if (!res.success) return;
+
     setTracking(true);
     setTrackedTicket(null);
     try {
       const qs = new URLSearchParams({
-        ticketNumber: numStr.trim(),
-        email: emailStr.trim(),
+        ticketNumber: String(res.data.ticketNumber),
+        email: res.data.email,
       });
       const data = await apiFetch<{ ticket: TrackedTicket }>(
         `/api/public/complaints/track?${qs.toString()}`,
@@ -138,6 +178,7 @@ export function PublicReportPage() {
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
+    setTrackAttempted(true);
     await fetchTracked(trackId, trackEmail);
   };
 
@@ -250,6 +291,16 @@ export function PublicReportPage() {
                   onClick={() => {
                     setSubject(ex.subject);
                     setDescription(ex.description);
+                    if (submitAttempted || submitFieldErrors.subject || submitFieldErrors.description) {
+                      validateComplaintForm({
+                        residentName,
+                        residentEmail,
+                        wing,
+                        flatNumber,
+                        subject: ex.subject,
+                        description: ex.description,
+                      });
+                    }
                   }}
                   className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
@@ -258,7 +309,7 @@ export function PublicReportPage() {
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -266,12 +317,26 @@ export function PublicReportPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={residentName}
-                    onChange={(e) => setResidentName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setResidentName(val);
+                      if (submitAttempted || submitFieldErrors.residentName) {
+                        validateComplaintForm({
+                          residentName: val,
+                          residentEmail,
+                          wing,
+                          flatNumber,
+                          subject,
+                          description,
+                        });
+                      }
+                    }}
                     placeholder="e.g. Rohit Mehta"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                    aria-invalid={Boolean(submitFieldErrors.residentName)}
+                    className={fieldClass(Boolean(submitFieldErrors.residentName))}
                   />
+                  <FieldError message={submitFieldErrors.residentName} />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -279,12 +344,26 @@ export function PublicReportPage() {
                   </label>
                   <input
                     type="email"
-                    required
                     value={residentEmail}
-                    onChange={(e) => setResidentEmail(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setResidentEmail(val);
+                      if (submitAttempted || submitFieldErrors.residentEmail) {
+                        validateComplaintForm({
+                          residentName,
+                          residentEmail: val,
+                          wing,
+                          flatNumber,
+                          subject,
+                          description,
+                        });
+                      }
+                    }}
                     placeholder="rohit@example.com"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                    aria-invalid={Boolean(submitFieldErrors.residentEmail)}
+                    className={fieldClass(Boolean(submitFieldErrors.residentEmail))}
                   />
+                  <FieldError message={submitFieldErrors.residentEmail} />
                 </div>
               </div>
 
@@ -295,8 +374,22 @@ export function PublicReportPage() {
                   </label>
                   <select
                     value={wing}
-                    onChange={(e) => setWing(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWing(val);
+                      if (submitAttempted || submitFieldErrors.wing) {
+                        validateComplaintForm({
+                          residentName,
+                          residentEmail,
+                          wing: val,
+                          flatNumber,
+                          subject,
+                          description,
+                        });
+                      }
+                    }}
+                    aria-invalid={Boolean(submitFieldErrors.wing)}
+                    className={fieldClass(Boolean(submitFieldErrors.wing))}
                   >
                     {SOCIETY_WINGS.map((w) => (
                       <option key={w} value={w}>
@@ -304,6 +397,7 @@ export function PublicReportPage() {
                       </option>
                     ))}
                   </select>
+                  <FieldError message={submitFieldErrors.wing} />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -311,12 +405,26 @@ export function PublicReportPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={flatNumber}
-                    onChange={(e) => setFlatNumber(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFlatNumber(val);
+                      if (submitAttempted || submitFieldErrors.flatNumber) {
+                        validateComplaintForm({
+                          residentName,
+                          residentEmail,
+                          wing,
+                          flatNumber: val,
+                          subject,
+                          description,
+                        });
+                      }
+                    }}
                     placeholder="e.g. 402"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                    aria-invalid={Boolean(submitFieldErrors.flatNumber)}
+                    className={fieldClass(Boolean(submitFieldErrors.flatNumber))}
                   />
+                  <FieldError message={submitFieldErrors.flatNumber} />
                 </div>
               </div>
 
@@ -326,12 +434,26 @@ export function PublicReportPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSubject(val);
+                    if (submitAttempted || submitFieldErrors.subject) {
+                      validateComplaintForm({
+                        residentName,
+                        residentEmail,
+                        wing,
+                        flatNumber,
+                        subject: val,
+                        description,
+                      });
+                    }
+                  }}
                   placeholder="e.g. Bathroom pipe leaking since morning"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                  aria-invalid={Boolean(submitFieldErrors.subject)}
+                  className={fieldClass(Boolean(submitFieldErrors.subject))}
                 />
+                <FieldError message={submitFieldErrors.subject} />
               </div>
 
               <div>
@@ -339,13 +461,27 @@ export function PublicReportPage() {
                   Describe the Problem or Question
                 </label>
                 <textarea
-                  required
                   rows={4}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDescription(val);
+                    if (submitAttempted || submitFieldErrors.description) {
+                      validateComplaintForm({
+                        residentName,
+                        residentEmail,
+                        wing,
+                        flatNumber,
+                        subject,
+                        description: val,
+                      });
+                    }
+                  }}
                   placeholder="Share details so the right technician or society rule answer reaches you quickly..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                  aria-invalid={Boolean(submitFieldErrors.description)}
+                  className={fieldClass(Boolean(submitFieldErrors.description))}
                 />
+                <FieldError message={submitFieldErrors.description} />
               </div>
 
               {submitError && (
@@ -368,9 +504,10 @@ export function PublicReportPage() {
           <div className="space-y-6">
             <form
               onSubmit={handleTrack}
+              noValidate
               className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
             >
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid items-start gap-4 sm:grid-cols-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Complaint ID
@@ -378,26 +515,42 @@ export function PublicReportPage() {
                   <input
                     type="number"
                     min={1}
-                    required
                     value={trackId}
-                    onChange={(e) => setTrackId(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setTrackId(val);
+                      if (trackAttempted || trackFieldErrors.ticketNumber) {
+                        validateTrackForm(val, trackEmail);
+                      }
+                    }}
                     placeholder="e.g. 2"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                    aria-invalid={Boolean(trackFieldErrors.ticketNumber)}
+                    className={fieldClass(Boolean(trackFieldErrors.ticketNumber))}
                   />
+                  <FieldError message={trackFieldErrors.ticketNumber} />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                     Registered Email
                   </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="email"
-                      required
-                      value={trackEmail}
-                      onChange={(e) => setTrackEmail(e.target.value)}
-                      placeholder="rohit.b402@example.com"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
-                    />
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1">
+                      <input
+                        type="email"
+                        value={trackEmail}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTrackEmail(val);
+                          if (trackAttempted || trackFieldErrors.email) {
+                            validateTrackForm(trackId, val);
+                          }
+                        }}
+                        placeholder="rohit.b402@example.com"
+                        aria-invalid={Boolean(trackFieldErrors.email)}
+                        className={fieldClass(Boolean(trackFieldErrors.email))}
+                      />
+                      <FieldError message={trackFieldErrors.email} />
+                    </div>
                     <button
                       type="submit"
                       disabled={tracking}

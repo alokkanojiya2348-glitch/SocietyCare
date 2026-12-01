@@ -4,6 +4,7 @@ import {
   CATEGORY_META,
   createReplySchema,
   createStaffSchema,
+  loginSchema,
   publicComplaintSchema,
   TICKET_CATEGORIES,
   TICKET_PRIORITIES,
@@ -109,4 +110,23 @@ test("Unit 6: classifyTicket detects emergency, plumbing, and wing/flat from tex
   });
   assert.equal(plumbing.category, "plumbing");
   assert.equal(plumbing.isInfoQuery, false);
+});
+
+test("Unit 7: loginSchema validates email format and required password", () => {
+  const valid = loginSchema.safeParse({
+    email: "admin@societycare.local",
+    password: "password123",
+  });
+  assert.equal(valid.success, true);
+
+  const invalid = loginSchema.safeParse({
+    email: "bad-email",
+    password: "",
+  });
+  assert.equal(invalid.success, false);
+  if (!invalid.success) {
+    const messages = invalid.error.issues.map((i) => i.message);
+    assert.ok(messages.includes("Please enter a valid email"));
+    assert.ok(messages.includes("Password is required"));
+  }
 });

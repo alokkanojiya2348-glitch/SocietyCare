@@ -110,4 +110,23 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
       timeout: 10_000,
     });
   });
+
+  test("3. Inline field-level validation appears on empty Login & Complaint forms", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: /^Sign In$/ }).click();
+    await expect(page.getByText("Please enter a valid email")).toBeVisible();
+    await expect(page.getByText("Password is required")).toBeVisible();
+
+    await page.goto("/report");
+    await page.getByRole("button", { name: /Submit Complaint/i }).click();
+    await expect(page.getByText("Name must be at least 2 characters")).toBeVisible();
+    await expect(page.getByText("Please enter a valid email address")).toBeVisible();
+    await expect(page.getByText("Flat number is required")).toBeVisible();
+    await expect(page.getByText("Subject must be at least 4 characters")).toBeVisible();
+    await expect(
+      page.getByText("Please describe the issue (min 10 characters)"),
+    ).toBeVisible();
+  });
 });

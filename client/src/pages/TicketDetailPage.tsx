@@ -3,6 +3,7 @@ import { ArrowLeft, Bot, Send, Sparkles } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import {
   CATEGORY_META,
+  createReplySchema,
   PRIORITY_META,
   STATUS_META,
   TICKET_CATEGORIES,
@@ -21,6 +22,7 @@ import {
   PriorityBadge,
   StatusBadge,
 } from "../lib/badges";
+import { FieldError, fieldClass, validateWithSchema } from "../lib/validation";
 
 export function TicketDetailPage({ user }: { user: AuthUser }) {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +32,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
   const [error, setError] = useState("");
 
   const [replyBody, setReplyBody] = useState("");
+  const [replyError, setReplyError] = useState("");
   const [isInternal, setIsInternal] = useState(false);
   const [sending, setSending] = useState(false);
   const [polishing, setPolishing] = useState(false);
@@ -97,6 +100,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
         },
       );
       setReplyBody(res.polished);
+      setReplyError("");
     } catch (err) {
       alert((err as Error).message);
     } finally {
@@ -106,24 +110,33 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ticket || !replyBody.trim()) return;
+    if (!ticket) return;
+    const res = validateWithSchema(createReplySchema, {
+      body: replyBody,
+      isInternal,
+    });
+    if (!res.success) {
+      setReplyError(res.errors.body || "Reply cannot be empty");
+      return;
+    }
+    setReplyError("");
     setSending(true);
     try {
-      const res = await apiFetch<{ reply: NonNullable<TicketItem["replies"]>[number] }>(
+      const apiRes = await apiFetch<{ reply: NonNullable<TicketItem["replies"]>[number] }>(
         `/api/tickets/${ticket.id}/replies`,
         {
           method: "POST",
-          body: JSON.stringify({ body: replyBody, isInternal }),
+          body: JSON.stringify(res.data),
         },
       );
       setTicket({
         ...ticket,
-        replies: [...(ticket.replies || []), res.reply],
+        replies: [...(ticket.replies || []), apiRes.reply],
       });
       setReplyBody("");
       setIsInternal(false);
     } catch (err) {
-      alert((err as Error).message);
+      setReplyError((err as Error).message);
     } finally {
       setSending(false);
     }
@@ -239,7 +252,11 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
             </div>
 
             {/* Reply Composer */}
-            <form onSubmit={handleSendReply} className="mt-6 space-y-3 border-t border-slate-100 pt-5">
+            <form
+              onSubmit={handleSendReply}
+              noValidate
+              className="mt-6 space-y-3 border-t border-slate-100 pt-5"
+            >
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-700">
                   Send Update to Resident
@@ -249,14 +266,23 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
                 </span>
               </div>
 
-              <textarea
-                rows={4}
-                required
-                value={replyBody}
-                onChange={(e) => setReplyBody(e.target.value)}
-                placeholder="Write a quick note (e.g. 'valve replaced, water working now') and click Polish, or write full reply..."
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
-              />
+              <div>
+                <textarea
+                  rows={4}
+                  value={replyBody}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReplyBody(val);
+                    if (replyError && val.trim().length > 0) {
+                      setReplyError("");
+                    }
+                  }}
+                  placeholder="Write a quick note (e.g. 'valve replaced, water working now') and click Polish, or write full reply..."
+                  aria-invalid={Boolean(replyError)}
+                  className={fieldClass(Boolean(replyError), "rounded-xl bg-white px-3.5 py-2.5")}
+                />
+                <FieldError message={replyError} />
+              </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-xs text-slate-600">
@@ -282,7 +308,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
 
                   <button
                     type="submit"
-                    disabled={sending || !replyBody.trim()}
+                    disabled={sending}
                     className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                   >
                     <Send className="h-4 w-4" />

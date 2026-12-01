@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Plus, Shield, Trash2, UserCog } from "lucide-react";
-import { STAFF_DEPARTMENTS, USER_ROLES } from "@societycare/core";
+import { createStaffSchema, STAFF_DEPARTMENTS, USER_ROLES } from "@societycare/core";
 import { apiFetch, type StaffMember } from "../lib/api";
+import { FieldError, fieldClass, validateWithSchema, type FieldErrors } from "../lib/validation";
 
 export function UsersPage() {
   const [users, setUsers] = useState<StaffMember[]>([]);
@@ -15,6 +16,8 @@ export function UsersPage() {
   const [role, setRole] = useState<"admin" | "agent">("agent");
   const [department, setDepartment] = useState<string>("plumbing");
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [submitted, setSubmitted] = useState(false);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -32,24 +35,36 @@ export function UsersPage() {
     loadUsers();
   }, []);
 
+  const validateStaff = (next = { name, email, password, role, department }) => {
+    const res = validateWithSchema(createStaffSchema, {
+      name: next.name,
+      email: next.email,
+      password: next.password,
+      role: next.role,
+      department: next.role === "admin" ? null : next.department,
+    });
+    setFieldErrors(res.errors);
+    return res;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSubmitted(true);
+    const res = validateStaff();
+    if (!res.success) return;
+
     setSaving(true);
     try {
       await apiFetch("/api/users", {
         method: "POST",
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          role,
-          department: role === "admin" ? null : department,
-        }),
+        body: JSON.stringify(res.data),
       });
       setName("");
       setEmail("");
       setPassword("");
+      setFieldErrors({});
+      setSubmitted(false);
       await loadUsers();
     } catch (err) {
       setError((err as Error).message);
@@ -98,6 +113,7 @@ export function UsersPage() {
       {/* Add Staff Card */}
       <form
         onSubmit={handleCreate}
+        noValidate
         className="rounded-2xl border border-slate-200 bg-white p-6"
       >
         <div className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -105,55 +121,85 @@ export function UsersPage() {
           Add New Technician or Secretary
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Full Name (e.g. Raju Plumber)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password (min 6 chars)"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as "admin" | "agent")}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            {USER_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r === "admin" ? "Secretary (Admin)" : "Staff (Technician)"}
-              </option>
-            ))}
-          </select>
-          <select
-            value={department}
-            disabled={role === "admin"}
-            onChange={(e) => setDepartment(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-50"
-          >
-            {STAFF_DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                Dept: {d}
-              </option>
-            ))}
-          </select>
+        <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => {
+                const val = e.target.value;
+                setName(val);
+                if (submitted || fieldErrors.name) {
+                  validateStaff({ name: val, email, password, role, department });
+                }
+              }}
+              placeholder="Full Name (e.g. Raju Plumber)"
+              aria-invalid={Boolean(fieldErrors.name)}
+              className={fieldClass(Boolean(fieldErrors.name))}
+            />
+            <FieldError message={fieldErrors.name} />
+          </div>
+          <div>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => {
+                const val = e.target.value;
+                setEmail(val);
+                if (submitted || fieldErrors.email) {
+                  validateStaff({ name, email: val, password, role, department });
+                }
+              }}
+              placeholder="Email address"
+              aria-invalid={Boolean(fieldErrors.email)}
+              className={fieldClass(Boolean(fieldErrors.email))}
+            />
+            <FieldError message={fieldErrors.email} />
+          </div>
+          <div>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => {
+                const val = e.target.value;
+                setPassword(val);
+                if (submitted || fieldErrors.password) {
+                  validateStaff({ name, email, password: val, role, department });
+                }
+              }}
+              placeholder="Password (min 6 chars)"
+              aria-invalid={Boolean(fieldErrors.password)}
+              className={fieldClass(Boolean(fieldErrors.password))}
+            />
+            <FieldError message={fieldErrors.password} />
+          </div>
+          <div>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as "admin" | "agent")}
+              className={fieldClass(false)}
+            >
+              {USER_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r === "admin" ? "Secretary (Admin)" : "Staff (Technician)"}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <select
+              value={department}
+              disabled={role === "admin"}
+              onChange={(e) => setDepartment(e.target.value)}
+              className={fieldClass(false, "bg-white disabled:opacity-50")}
+            >
+              {STAFF_DEPARTMENTS.map((d) => (
+                <option key={d} value={d}>
+                  Dept: {d}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {error && (
