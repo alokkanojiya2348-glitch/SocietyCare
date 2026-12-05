@@ -237,9 +237,25 @@ export function UsersPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50">
+                  <tr key={u.id} className="hover:bg-emerald-50/35">
                     <td className="px-4 py-3.5 font-semibold text-slate-900">
-                      {u.name}
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                            u.role === "admin"
+                              ? "bg-[#0F1F1C] text-emerald-300"
+                              : "bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {u.name
+                            .split(" ")
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0]?.toUpperCase() || "")
+                            .join("")}
+                        </span>
+                        <span>{u.name}</span>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 text-slate-600">{u.email}</td>
                     <td className="px-4 py-3.5">

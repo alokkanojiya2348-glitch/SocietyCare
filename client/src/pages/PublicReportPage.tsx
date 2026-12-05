@@ -238,23 +238,27 @@ export function PublicReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F6F7F5]">
       {/* Top Bar */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white sm:h-10 sm:w-10">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-xs sm:h-10 sm:w-10">
               <Building2 className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-slate-900 sm:text-lg">SocietyCare</h1>
-              <p className="truncate text-xs text-slate-500">{societyName} — Resident Helpdesk</p>
+              <h1 className="font-display text-base font-bold text-[#0F1F1C] sm:text-lg">
+                SocietyCare
+              </h1>
+              <p className="truncate text-xs text-slate-500">
+                {societyName} — Resident Helpdesk
+              </p>
             </div>
           </div>
 
           <Link
             to="/login"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-3.5 sm:py-2"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900 sm:px-3.5 sm:py-2"
           >
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>Staff Login</span>
@@ -262,46 +266,60 @@ export function PublicReportPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-6">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Resident Complaint & Maintenance Portal
+      {/* Architectural Emerald Banner */}
+      <section className="border-b border-emerald-950/10 bg-[#064E3B] bg-arch-grid text-white">
+        <div className="mx-auto max-w-3xl px-4 py-7 sm:px-6 sm:py-9">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Resident Complaint &amp; Maintenance Portal
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Submit a maintenance issue or society question without logging in. Our AI routes urgent issues and answers rule queries immediately.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-emerald-100/90">
+            Submit a maintenance issue or society question without logging in. Urgent issues route directly to on-duty technicians and rule queries get instant answers.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-emerald-50">
+            <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/15">
+              Office: 10 AM – 6 PM
+            </span>
+            <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/15">
+              24×7 Security: +91-98765-00001
+            </span>
+            <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/15">
+              No Login Needed
+            </span>
+          </div>
         </div>
+      </section>
 
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
         {/* Mode Tabs */}
-        <div className="mb-6 grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
+        <div className="mb-6 grid w-full grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setTab("submit")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+            className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-5 sm:text-sm ${
               tab === "submit"
-                ? "bg-slate-900 text-white"
+                ? "bg-[#0F1F1C] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileText className="h-4 w-4 shrink-0" />
+            <FileText className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             Register Complaint
           </button>
           <button
             type="button"
             onClick={() => setTab("track")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:gap-2 sm:px-4 sm:text-sm ${
+            className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-all sm:gap-2 sm:px-5 sm:text-sm ${
               tab === "track"
-                ? "bg-slate-900 text-white"
+                ? "bg-[#0F1F1C] text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Search className="h-4 w-4 shrink-0" />
+            <Search className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             Track Your Complaint
           </button>
         </div>
 
         {tab === "submit" ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-5 shadow-sm sm:p-7">
             {createdTicket && (
               <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <div className="flex items-start gap-3">
@@ -625,7 +643,7 @@ export function PublicReportPage() {
             </form>
 
             {trackedTicket && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <div className="rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-5 shadow-sm sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-2.5">
                     <span className="text-sm font-bold text-slate-500">
@@ -643,7 +661,49 @@ export function PublicReportPage() {
                   </div>
                 </div>
 
-                <h3 className="mt-4 text-lg font-bold text-slate-900">
+                {/* Live Progress Stepper */}
+                {(() => {
+                  const stepIndex =
+                    trackedTicket.status === "resolved" || trackedTicket.status === "closed"
+                      ? 3
+                      : trackedTicket.status === "in_progress"
+                        ? 2
+                        : 1;
+                  const steps = [
+                    { num: 1, label: "Logged" },
+                    { num: 2, label: "Technician Working" },
+                    { num: 3, label: "Completed" },
+                  ];
+                  return (
+                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3">
+                      {steps.map((s) => {
+                        const active = stepIndex >= s.num;
+                        return (
+                          <div key={s.num} className="flex flex-col items-center text-center">
+                            <div
+                              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                                active
+                                  ? "bg-emerald-600 text-white"
+                                  : "bg-slate-200 text-slate-500"
+                              }`}
+                            >
+                              {active && stepIndex > s.num ? "✓" : s.num}
+                            </div>
+                            <span
+                              className={`mt-1 text-[11px] font-semibold ${
+                                active ? "text-emerald-900" : "text-slate-400"
+                              }`}
+                            >
+                              {s.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                <h3 className="mt-4 font-display text-lg font-bold text-slate-900">
                   {trackedTicket.subject}
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">

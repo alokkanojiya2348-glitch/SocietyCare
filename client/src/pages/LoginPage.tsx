@@ -59,21 +59,21 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F7F5] bg-soft-grid px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+          <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-md shadow-emerald-900/15">
             <Building2 className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">
+          <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-[#0F1F1C]">
             SocietyCare Staff Login
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            For Society Secretary, Chairman & Maintenance Technicians
+            For Society Secretary, Chairman &amp; Maintenance Technicians
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-6 shadow-sm sm:p-7">
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -133,7 +133,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             </div>
 
             {error && (
-              <div className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                 {error}
               </div>
             )}
@@ -141,7 +141,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F1F1C] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" />
               {loading ? "Signing in..." : "Sign In"}
@@ -153,7 +153,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             <p className="mb-2.5 text-xs font-semibold text-slate-500">
               Quick Demo Login (password: password123):
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {DEMO_ACCOUNTS.map((acc) => (
                 <button
                   key={acc.email}
@@ -164,7 +164,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                     setPassword("password123");
                     doLogin(acc.email, "password123");
                   }}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
                 >
                   {acc.label}
                 </button>
@@ -176,7 +176,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         <div className="text-center">
           <Link
             to="/report"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-semibold text-emerald-700 shadow-2xs transition-colors hover:bg-emerald-50 sm:text-sm"
           >
             <QrCode className="h-4 w-4" />
             Are you a Resident? Submit or track a complaint here

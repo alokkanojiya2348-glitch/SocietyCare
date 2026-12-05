@@ -113,23 +113,27 @@ export function HomePage() {
 
       {/* KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-2xl border border-slate-200/90 border-t-3 border-t-slate-800 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             Total Complaints
-            <ClipboardList className="h-4 w-4 text-slate-400" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <ClipboardList className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-3xl font-bold text-slate-900">
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-[#0F1F1C]">
             {data.summary.total}
           </div>
           <div className="mt-1 text-xs text-slate-500">All logged issues</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-2xl border border-slate-200/90 border-t-3 border-t-amber-500 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             Pending Action
-            <Clock className="h-4 w-4 text-amber-500" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <Clock className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-3xl font-bold text-amber-700">
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-amber-700">
             {data.summary.pending}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -137,23 +141,27 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-2xl border border-slate-200/90 border-t-3 border-t-emerald-600 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             Resolved
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-3xl font-bold text-emerald-700">
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-emerald-700">
             {data.summary.resolved}
           </div>
           <div className="mt-1 text-xs text-slate-500">Completed complaints</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="rounded-2xl border border-slate-200/90 border-t-3 border-t-indigo-600 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             AI Auto-Resolved
-            <Bot className="h-4 w-4 text-indigo-600" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Bot className="h-4 w-4" />
+            </span>
           </div>
-          <div className="mt-2 text-3xl font-bold text-indigo-700">
+          <div className="mt-3 font-display text-3xl font-bold tabular-nums text-indigo-700">
             {data.summary.aiAutoResolved}
           </div>
           <div className="mt-1 text-xs text-slate-500">

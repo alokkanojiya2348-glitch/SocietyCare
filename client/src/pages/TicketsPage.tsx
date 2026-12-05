@@ -108,69 +108,92 @@ export function TicketsPage({ user }: { user: AuthUser }) {
       )}
 
       {/* Filters Bar */}
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative">
-          <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search #ID, flat, issue..."
-            className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-xs focus:border-emerald-600 focus:outline-none"
-          />
+      <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative">
+            <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search #ID, flat, issue..."
+              className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+          >
+            <option value="">All Statuses</option>
+            {TICKET_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_META[s].label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+          >
+            <option value="">All Categories</option>
+            {TICKET_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_META[c].label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+          >
+            <option value="">All Priorities</option>
+            {TICKET_PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {PRIORITY_META[p].label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={wing}
+            onChange={(e) => setWing(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+          >
+            <option value="">All Wings</option>
+            {SOCIETY_WINGS.map((w) => (
+              <option key={w} value={w}>
+                Wing {w}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-        >
-          <option value="">All Statuses</option>
-          {TICKET_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_META[s].label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-        >
-          <option value="">All Categories</option>
-          {TICKET_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_META[c].label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={priority}
-          onChange={(e) => setPriority(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-        >
-          <option value="">All Priorities</option>
-          {TICKET_PRIORITIES.map((p) => (
-            <option key={p} value={p}>
-              {PRIORITY_META[p].label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={wing}
-          onChange={(e) => setWing(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-        >
-          <option value="">All Wings</option>
-          {SOCIETY_WINGS.map((w) => (
-            <option key={w} value={w}>
-              Wing {w}
-            </option>
-          ))}
-        </select>
+        {(search || status || category || priority || wing) && (
+          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+            <span className="text-slate-500">
+              Showing <strong className="text-slate-800">{tickets.length}</strong> matching complaints
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatus("");
+                setCategory("");
+                setPriority("");
+                setWing("");
+              }}
+              className="font-semibold text-emerald-700 hover:text-emerald-800"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Table */}
