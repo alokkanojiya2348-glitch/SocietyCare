@@ -5,7 +5,10 @@ import { env } from "./env.js";
 import { prisma } from "./prisma.js";
 import { sendEmail } from "./send-email.js";
 
-function fallbackKbAnswer(question: string): string {
+const DEFAULT_KB_FALLBACK =
+  "Please refer to the Greenwood Residency CHS Society Office (10 AM – 6 PM) or Gate Security (+91-98765-00001) for further details on this society policy.";
+
+function matchStandardKbAnswer(question: string): string | null {
   const q = question.toLowerCase();
   if (q.includes("water") || q.includes("tank")) {
     return "Water Supply Timings: Morning 6:30 AM – 9:30 AM and Evening 6:00 PM – 8:30 PM daily. Overhead tank cleaning happens on the 1st Sunday of every month (11:00 AM – 3:00 PM).";
@@ -22,10 +25,16 @@ function fallbackKbAnswer(question: string): string {
   if (q.includes("shift") || q.includes("moving") || q.includes("noc") || q.includes("renovation")) {
     return "Shifting & Renovation Rules: Shifting is allowed 9:00 AM – 7:00 PM using the service lift only (inform Secretary 48 hrs prior; ₹5,000 refundable deposit). Loud renovation work is allowed Mon–Sat, 10:00 AM – 1:30 PM & 3:30 PM – 6:30 PM.";
   }
-  return "Please refer to the Greenwood Residency CHS Society Office (10 AM – 6 PM) or Gate Security (+91-98765-00001) for further details on this society policy.";
+  return null;
 }
 
 async function generateKbReply(subject: string, description: string): Promise<string> {
+  // Answer common society policies locally (0 AI API calls); reserve Gemini for unlisted questions.
+  const localAnswer = matchStandardKbAnswer(`${subject} ${description}`);
+  if (localAnswer) {
+    return localAnswer;
+  }
+
   const kb = getKnowledgeBase();
   const aiAnswer = await generateAiText(`
 You are the helpful SocietyCare assistant for ${env.SOCIETY_NAME}.
@@ -38,7 +47,7 @@ Resident Question:
 Subject: ${subject}
 Details: ${description}
 `);
-  return aiAnswer || fallbackKbAnswer(`${subject} ${description}`);
+  return aiAnswer || DEFAULT_KB_FALLBACK;
 }
 
 async function pickStaffForCategory(category: TicketCategory) {

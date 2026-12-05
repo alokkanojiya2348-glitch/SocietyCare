@@ -119,6 +119,12 @@ test("Unit 6: classifyTicket detects emergency, plumbing, and wing/flat from tex
   });
   assert.equal(general.category, "general");
   assert.equal(general.isInfoQuery, false);
+
+  const infoQuery = await classifyTicket({
+    subject: "Guest parking rules & water timings?",
+    description: "What are the daily water supply timings and overnight guest parking rules?",
+  });
+  assert.equal(infoQuery.isInfoQuery, true);
 });
 
 test("Unit 7: loginSchema validates email format and required password", () => {

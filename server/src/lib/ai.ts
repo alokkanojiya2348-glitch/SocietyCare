@@ -79,6 +79,13 @@ export async function summarizeTicketThread(input: {
   replies: { authorName: string; authorType: string; body: string }[];
 }): Promise<string> {
   const flatLabel = [input.wing, input.flatNumber].filter(Boolean).join("-") || "Unspecified Flat";
+  const localSummary = `• Complaint #${input.ticketNumber} (${flatLabel}) — ${input.category}, ${input.priority} priority.\n• Issue: ${input.subject}\n• Current status: ${input.status} (${input.replies.length} ${input.replies.length === 1 ? "reply" : "replies"} logged).`;
+
+  // Skip AI call for short/new complaints; reserve Gemini for multi-reply threads or long descriptions.
+  if (input.replies.length < 2 && input.description.trim().length <= 220) {
+    return localSummary;
+  }
+
   const threadText = input.replies
     .map((r) => `- ${r.authorName} (${r.authorType}): ${r.body}`)
     .join("\n");
@@ -93,9 +100,7 @@ Replies:
 ${threadText || "No replies yet."}
 `);
 
-  if (aiSummary) return aiSummary;
-
-  return `Complaint #${input.ticketNumber} from ${flatLabel} (${input.category}, ${input.priority} priority): ${input.subject}. Current status: ${input.status}. (${input.replies.length} replies logged.)`;
+  return aiSummary || localSummary;
 }
 
 export async function polishStaffReply(input: {

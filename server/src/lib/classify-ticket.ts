@@ -62,16 +62,18 @@ function extractWingAndFlat(text: string): { wing: string | null; flatNumber: st
   return { wing: null, flatNumber: null };
 }
 
-function fallbackClassify(input: {
+export function fallbackClassify(input: {
   subject: string;
   description: string;
   wing?: string | null;
   flatNumber?: string | null;
-}): ClassificationResult {
+}): ClassificationResult & { confident: boolean } {
   const combined = `${input.subject} ${input.description}`.toLowerCase();
   const extracted = extractWingAndFlat(`${input.subject} ${input.description}`);
 
   let category: TicketCategory = "general";
+  let matchedRule = true;
+
   if (/\b(water|pipe|tap|leak|leakage|drain|tank|plumber|flush|bathroom|sink)\b/.test(combined)) {
     category = "plumbing";
   } else if (/\b(light|fan|mcb|lift|elevator|generator|power|wire|switch|short circuit|electric|intercom)\b/.test(combined)) {
@@ -88,6 +90,8 @@ function fallbackClassify(input: {
     category = "general";
   } else if (/\b(bill|maintenance bill|maintenance fee|maintenance charge|noc|rule|rules|timing|timings|fee|upi|payment|shifting|renovation)\b/.test(combined)) {
     category = "billing_rules";
+  } else {
+    matchedRule = false;
   }
 
   let priority: TicketPriority = "medium";
@@ -116,6 +120,7 @@ function fallbackClassify(input: {
     flatNumber: input.flatNumber || extracted.flatNumber,
     isInfoQuery,
     shortSummary: input.subject.slice(0, 120),
+    confident: matchedRule || priority === "emergency",
   };
 }
 
@@ -125,6 +130,13 @@ export async function classifyTicket(input: {
   wing?: string | null;
   flatNumber?: string | null;
 }): Promise<ClassificationResult> {
+  const { confident, ...fallback } = fallbackClassify(input);
+
+  // Use local deterministic classification when clear keywords match; reserve Gemini API calls for ambiguous inputs.
+  if (confident) {
+    return fallback;
+  }
+
   const kb = getKnowledgeBase();
 
   const prompt = `
@@ -160,7 +172,6 @@ Description: ${input.description}
 `;
 
   const aiResult = await generateAiJson<Partial<ClassificationResult>>(prompt);
-  const fallback = fallbackClassify(input);
 
   if (!aiResult) return fallback;
 
