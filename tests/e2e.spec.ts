@@ -86,12 +86,21 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
       page.getByRole("heading", { name: /All Society Complaints/i }),
     ).toBeVisible();
 
+    // Verify Most Repeated Issues bar and click-to-filter
+    await expect(page.getByText("Most Repeated Issues")).toBeVisible();
+    const pipeIssueBtn = page.getByRole("button", { name: /Pipe & Tap Leaking/i });
+    await expect(pipeIssueBtn).toBeVisible();
+    await pipeIssueBtn.click();
+    await expect(page.getByText(/Issue:\s*Pipe & Tap Leaking/i)).toBeVisible();
+
     const complaintLink = page
       .getByRole("link", {
         name: "Bathroom washbasin pipe leaking",
       })
       .first();
     await expect(complaintLink).toBeVisible();
+    await page.getByRole("button", { name: "Show all issues" }).click();
+    await expect(page.getByText(/Issue:\s*Pipe & Tap Leaking/i)).toBeHidden();
     await complaintLink.click();
 
     // AI Summarize

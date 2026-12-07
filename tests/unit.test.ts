@@ -4,6 +4,7 @@ import {
   CATEGORY_META,
   createReplySchema,
   createStaffSchema,
+  extractTopIssues,
   formatDepartmentLabel,
   formatRoleLabel,
   loginSchema,
@@ -185,4 +186,19 @@ test("Unit 9: formatRoleLabel capitalizes roles and formatDepartmentLabel uses s
   assert.equal(formatDepartmentLabel("electrical"), "Electrical");
   assert.equal(formatDepartmentLabel("general"), "General");
   assert.equal(formatDepartmentLabel(null), "General");
+});
+
+test("Unit 10: extractTopIssues groups repeated complaints like pipe leaking and ranks highest first", () => {
+  const issues = extractTopIssues([
+    { id: "1", subject: "Kitchen sink pipe leaking", status: "open" },
+    { id: "2", subject: "Bathroom pipe likking in B-301", status: "open" },
+    { id: "3", subject: "Washbasin tap dripping since morning", status: "resolved" },
+    { id: "4", subject: "Pani ka time", status: "resolved" },
+    { id: "5", subject: "Lift not working in Wing A", status: "in_progress" },
+  ]);
+
+  assert.equal(issues[0]?.key, "pipe_leak");
+  assert.equal(issues[0]?.label, "Pipe & Tap Leaking");
+  assert.equal(issues[0]?.count, 3);
+  assert.equal(issues[0]?.pendingCount, 2);
 });

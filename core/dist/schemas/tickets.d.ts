@@ -7,16 +7,16 @@ export declare const publicComplaintSchema: z.ZodObject<{
     subject: z.ZodString;
     description: z.ZodString;
 }, "strip", z.ZodTypeAny, {
+    wing: string;
     residentName: string;
     residentEmail: string;
-    wing: string;
     flatNumber: string;
     subject: string;
     description: string;
 }, {
+    wing: string;
     residentName: string;
     residentEmail: string;
-    wing: string;
     flatNumber: string;
     subject: string;
     description: string;

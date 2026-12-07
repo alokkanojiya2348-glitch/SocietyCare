@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { MailCheck, RefreshCw, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { MailCheck, RefreshCw, Search, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   CATEGORY_META,
+  classifyIssueTopic,
+  extractTopIssues,
   PRIORITY_META,
   SOCIETY_WINGS,
   STATUS_META,
@@ -20,6 +22,7 @@ import {
 
 export function TicketsPage({ user }: { user: AuthUser }) {
   const [tickets, setTickets] = useState<TicketItem[]>([]);
+  const [allTickets, setAllTickets] = useState<TicketItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncMsg, setSyncMsg] = useState("");
 
@@ -28,6 +31,20 @@ export function TicketsPage({ user }: { user: AuthUser }) {
   const [category, setCategory] = useState("");
   const [priority, setPriority] = useState("");
   const [wing, setWing] = useState("");
+  const [selectedIssueKey, setSelectedIssueKey] = useState("");
+
+  const hasApiFilters = Boolean(
+    search.trim() || status || category || priority || wing,
+  );
+
+  const loadAllTickets = useCallback(async () => {
+    try {
+      const data = await apiFetch<{ tickets: TicketItem[] }>("/api/tickets");
+      setAllTickets(data.tickets);
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
@@ -39,10 +56,14 @@ export function TicketsPage({ user }: { user: AuthUser }) {
       if (priority) params.set("priority", priority);
       if (wing) params.set("wing", wing);
 
+      const query = params.toString();
       const data = await apiFetch<{ tickets: TicketItem[] }>(
-        `/api/tickets?${params.toString()}`,
+        query ? `/api/tickets?${query}` : "/api/tickets",
       );
       setTickets(data.tickets);
+      if (!query) {
+        setAllTickets(data.tickets);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,6 +75,25 @@ export function TicketsPage({ user }: { user: AuthUser }) {
     loadTickets();
   }, [loadTickets]);
 
+  const topIssues = useMemo(() => extractTopIssues(allTickets), [allTickets]);
+  const selectedIssue = useMemo(
+    () => topIssues.find((issue) => issue.key === selectedIssueKey) || null,
+    [topIssues, selectedIssueKey],
+  );
+  const displayedTickets = useMemo(() => {
+    if (!selectedIssueKey) return tickets;
+    return tickets.filter(
+      (t) => classifyIssueTopic(t.subject, t.description).key === selectedIssueKey,
+    );
+  }, [tickets, selectedIssueKey]);
+
+  const handleRefresh = () => {
+    loadTickets();
+    if (hasApiFilters) {
+      loadAllTickets();
+    }
+  };
+
   const handleGmailSync = async () => {
     setSyncMsg("");
     try {
@@ -61,7 +101,7 @@ export function TicketsPage({ user }: { user: AuthUser }) {
         method: "POST",
       });
       setSyncMsg(res.message);
-      loadTickets();
+      handleRefresh();
     } catch (err) {
       setSyncMsg((err as Error).message);
     }
@@ -92,7 +132,7 @@ export function TicketsPage({ user }: { user: AuthUser }) {
             </button>
           )}
           <button
-            onClick={loadTickets}
+            onClick={handleRefresh}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
@@ -104,6 +144,78 @@ export function TicketsPage({ user }: { user: AuthUser }) {
       {syncMsg && (
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700">
           {syncMsg}
+        </div>
+      )}
+
+      {/* Most Repeated Issues */}
+      {topIssues.length > 0 && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-slate-900">
+                Most Repeated Issues
+              </h2>
+              <span className="text-xs text-slate-500">
+                Click any problem to filter matching complaints
+              </span>
+            </div>
+            {selectedIssueKey && (
+              <button
+                type="button"
+                onClick={() => setSelectedIssueKey("")}
+                className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+              >
+                Show all issues
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {topIssues.slice(0, 6).map((issue, idx) => {
+              const isSelected = selectedIssueKey === issue.key;
+              const isTop = idx === 0 && issue.count > 1;
+              return (
+                <button
+                  key={issue.key}
+                  type="button"
+                  onClick={() =>
+                    setSelectedIssueKey((prev) =>
+                      prev === issue.key ? "" : issue.key,
+                    )
+                  }
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition-all ${
+                    isSelected
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500"
+                      : isTop
+                        ? "border-amber-200 bg-amber-50/70 text-slate-900 hover:border-amber-300 hover:bg-amber-50"
+                        : "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-slate-100"
+                  }`}
+                >
+                  {isTop && (
+                    <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      Top
+                    </span>
+                  )}
+                  <span className="font-semibold">{issue.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                      isSelected
+                        ? "bg-emerald-600 text-white"
+                        : "bg-white text-slate-800 ring-1 ring-slate-200"
+                    }`}
+                  >
+                    {issue.count}
+                  </span>
+                  {issue.pendingCount > 0 && (
+                    <span className="text-[11px] font-medium text-amber-700">
+                      ({issue.pendingCount} open)
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -174,10 +286,16 @@ export function TicketsPage({ user }: { user: AuthUser }) {
           </select>
         </div>
 
-        {(search || status || category || priority || wing) && (
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+        {(hasApiFilters || selectedIssueKey) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
             <span className="text-slate-500">
-              Showing <strong className="text-slate-800">{tickets.length}</strong> matching complaints
+              Showing <strong className="text-slate-800">{displayedTickets.length}</strong> matching complaints
+              {selectedIssue && (
+                <>
+                  {" "}
+                  · Issue: <strong className="text-emerald-700">{selectedIssue.label}</strong>
+                </>
+              )}
             </span>
             <button
               type="button"
@@ -187,6 +305,7 @@ export function TicketsPage({ user }: { user: AuthUser }) {
                 setCategory("");
                 setPriority("");
                 setWing("");
+                setSelectedIssueKey("");
               }}
               className="font-semibold text-emerald-700 hover:text-emerald-800"
             >
@@ -202,7 +321,7 @@ export function TicketsPage({ user }: { user: AuthUser }) {
           <div className="p-8 text-center text-sm text-slate-500">
             Loading complaints...
           </div>
-        ) : tickets.length === 0 ? (
+        ) : displayedTickets.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
             No complaints match the selected filters.
           </div>
@@ -220,7 +339,7 @@ export function TicketsPage({ user }: { user: AuthUser }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {tickets.map((t) => (
+                {displayedTickets.map((t) => (
                   <tr key={t.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2">
