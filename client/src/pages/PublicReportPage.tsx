@@ -141,7 +141,7 @@ export function PublicReportPage() {
         body: JSON.stringify(res.data),
       });
       setCreatedTicket(data.ticket);
-      setTrackId(String(data.ticket.ticketNumber));
+      setTrackId("");
       setTrackEmail(res.data.residentEmail);
       setSubject("");
       setDescription("");
@@ -349,10 +349,8 @@ export function PublicReportPage() {
                       type="button"
                       onClick={() => {
                         setTab("track");
-                        fetchTracked(
-                          String(createdTicket.ticketNumber),
-                          trackEmail || residentEmail,
-                        );
+                        setTrackId("");
+                        fetchTracked("", trackEmail || residentEmail);
                       }}
                       className="mt-3 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                     >
@@ -643,9 +641,23 @@ export function PublicReportPage() {
                 </div>
               </div>
 
-              <p className="mt-3 text-xs text-slate-500">
-                Leave Complaint ID blank and enter your Registered Email to view all complaints submitted with that email.
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span>
+                  Leave Complaint ID blank and enter your Registered Email to view all complaints submitted with that email.
+                </span>
+                {trackId.trim().length > 0 && (trackEmail || trackedEmail) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTrackId("");
+                      fetchTracked("", trackEmail || trackedEmail);
+                    }}
+                    className="font-semibold text-emerald-700 hover:text-emerald-800"
+                  >
+                    Show all complaints for this email
+                  </button>
+                )}
+              </div>
 
               {trackError && (
                 <div className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
