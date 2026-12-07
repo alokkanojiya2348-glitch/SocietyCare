@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Plus, Shield, Trash2, UserCog } from "lucide-react";
-import { createStaffSchema, STAFF_DEPARTMENTS, USER_ROLES } from "@societycare/core";
+import {
+  createStaffSchema,
+  formatDepartmentLabel,
+  formatRoleLabel,
+  STAFF_DEPARTMENTS,
+  USER_ROLES,
+} from "@societycare/core";
 import { apiFetch, type StaffMember } from "../lib/api";
 import { FieldError, fieldClass, validateWithSchema, type FieldErrors } from "../lib/validation";
 
@@ -195,7 +201,7 @@ export function UsersPage() {
             >
               {STAFF_DEPARTMENTS.map((d) => (
                 <option key={d} value={d}>
-                  Dept: {d}
+                  Dept: {formatDepartmentLabel(d)}
                 </option>
               ))}
             </select>
@@ -266,7 +272,7 @@ export function UsersPage() {
                             : "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {u.role}
+                        {formatRoleLabel(u.role)}
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
@@ -283,7 +289,7 @@ export function UsersPage() {
                           <option value="">None</option>
                           {STAFF_DEPARTMENTS.map((d) => (
                             <option key={d} value={d}>
-                              {d}
+                              {formatDepartmentLabel(d)}
                             </option>
                           ))}
                         </select>

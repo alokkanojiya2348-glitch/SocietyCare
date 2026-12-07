@@ -116,6 +116,17 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
     await expect(page.getByText(/marked as Resolved/i).first()).toBeVisible({
       timeout: 10_000,
     });
+
+    // Verify Maintenance Staff role capitalization and short department names
+    await page.getByRole("link", { name: "Maintenance Staff", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: /Maintenance Staff & Departments/i }),
+    ).toBeVisible();
+    await expect(page.locator("tbody").getByText("Admin", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("tbody").getByText("Agent", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("option", { hasText: "Dept: Plumbing" })).toBeAttached();
+    await expect(page.locator("tbody option", { hasText: /^Cleaning$/ }).first()).toBeAttached();
+    await expect(page.locator("tbody option", { hasText: /^Security$/ }).first()).toBeAttached();
   });
 
   test("3. Inline field-level validation appears on empty Login & Complaint forms", async ({

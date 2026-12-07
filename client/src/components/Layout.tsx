@@ -8,6 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { formatDepartmentLabel } from "@societycare/core";
 import { apiFetch, signOut, type AnalyticsResponse, type AuthUser } from "../lib/api";
 
 const BASE_TITLE = "SocietyCare — Society Complaint & Maintenance Portal";
@@ -132,7 +133,7 @@ export function Layout({ user, onLogout, children }: LayoutProps) {
               <div className="mt-1.5 inline-flex items-center rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
                 {user.role === "admin"
                   ? "Society Admin"
-                  : `Dept: ${user.department || "General"}`}
+                  : `Dept: ${formatDepartmentLabel(user.department)}`}
               </div>
             </div>
           </div>

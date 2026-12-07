@@ -19,6 +19,10 @@ export declare const STATUS_META: Record<TicketStatus, {
 }>;
 export declare const STAFF_DEPARTMENTS: readonly ["plumbing", "electrical", "cleaning_waste", "security_parking", "general"];
 export type StaffDepartment = (typeof STAFF_DEPARTMENTS)[number];
+export declare const DEPARTMENT_SHORT_LABELS: Record<StaffDepartment, string>;
+export declare function formatDepartmentLabel(department: string | null | undefined): string;
 export declare const USER_ROLES: readonly ["admin", "agent"];
 export type UserRole = (typeof USER_ROLES)[number];
+export declare const ROLE_LABELS: Record<UserRole, string>;
+export declare function formatRoleLabel(role: string | null | undefined): string;
 export declare const SOCIETY_WINGS: readonly ["A", "B", "C", "D"];

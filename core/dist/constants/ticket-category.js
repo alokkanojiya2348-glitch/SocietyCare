@@ -70,5 +70,28 @@ export const STAFF_DEPARTMENTS = [
     "security_parking",
     "general",
 ];
+export const DEPARTMENT_SHORT_LABELS = {
+    plumbing: "Plumbing",
+    electrical: "Electrical",
+    cleaning_waste: "Cleaning",
+    security_parking: "Security",
+    general: "General",
+};
+export function formatDepartmentLabel(department) {
+    if (!department)
+        return "General";
+    return (DEPARTMENT_SHORT_LABELS[department] ||
+        department.charAt(0).toUpperCase() + department.slice(1));
+}
 export const USER_ROLES = ["admin", "agent"];
+export const ROLE_LABELS = {
+    admin: "Admin",
+    agent: "Agent",
+};
+export function formatRoleLabel(role) {
+    if (!role)
+        return "";
+    return (ROLE_LABELS[role] ||
+        role.charAt(0).toUpperCase() + role.slice(1));
+}
 export const SOCIETY_WINGS = ["A", "B", "C", "D"];

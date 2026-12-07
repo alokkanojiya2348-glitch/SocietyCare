@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   CATEGORY_META,
   createReplySchema,
+  formatDepartmentLabel,
   PRIORITY_META,
   STATUS_META,
   TICKET_CATEGORIES,
@@ -397,7 +398,7 @@ export function TicketDetailPage({ user }: { user: AuthUser }) {
                   <option value="">Unassigned</option>
                   {staff.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} {m.department ? `(${m.department})` : ""}
+                      {m.name} {m.department ? `(${formatDepartmentLabel(m.department)})` : ""}
                     </option>
                   ))}
                 </select>

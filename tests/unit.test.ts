@@ -4,6 +4,8 @@ import {
   CATEGORY_META,
   createReplySchema,
   createStaffSchema,
+  formatDepartmentLabel,
+  formatRoleLabel,
   loginSchema,
   publicComplaintSchema,
   publicReplySchema,
@@ -172,4 +174,15 @@ test("Unit 8: publicReplySchema validates resident follow-up and reopen payload"
     body: "a",
   });
   assert.equal(invalid.success, false);
+});
+
+test("Unit 9: formatRoleLabel capitalizes roles and formatDepartmentLabel uses short names", () => {
+  assert.equal(formatRoleLabel("admin"), "Admin");
+  assert.equal(formatRoleLabel("agent"), "Agent");
+  assert.equal(formatDepartmentLabel("cleaning_waste"), "Cleaning");
+  assert.equal(formatDepartmentLabel("security_parking"), "Security");
+  assert.equal(formatDepartmentLabel("plumbing"), "Plumbing");
+  assert.equal(formatDepartmentLabel("electrical"), "Electrical");
+  assert.equal(formatDepartmentLabel("general"), "General");
+  assert.equal(formatDepartmentLabel(null), "General");
 });

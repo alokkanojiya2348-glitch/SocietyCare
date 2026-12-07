@@ -93,7 +93,38 @@ export const STAFF_DEPARTMENTS = [
 ] as const;
 export type StaffDepartment = (typeof STAFF_DEPARTMENTS)[number];
 
+export const DEPARTMENT_SHORT_LABELS: Record<StaffDepartment, string> = {
+  plumbing: "Plumbing",
+  electrical: "Electrical",
+  cleaning_waste: "Cleaning",
+  security_parking: "Security",
+  general: "General",
+};
+
+export function formatDepartmentLabel(
+  department: string | null | undefined,
+): string {
+  if (!department) return "General";
+  return (
+    DEPARTMENT_SHORT_LABELS[department as StaffDepartment] ||
+    department.charAt(0).toUpperCase() + department.slice(1)
+  );
+}
+
 export const USER_ROLES = ["admin", "agent"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: "Admin",
+  agent: "Agent",
+};
+
+export function formatRoleLabel(role: string | null | undefined): string {
+  if (!role) return "";
+  return (
+    ROLE_LABELS[role as UserRole] ||
+    role.charAt(0).toUpperCase() + role.slice(1)
+  );
+}
 
 export const SOCIETY_WINGS = ["A", "B", "C", "D"] as const;
