@@ -216,13 +216,22 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
     ).toBeVisible();
     await expect(page.getByText("Corridor light flickering near B-409").first()).toBeVisible();
     await expect(page.getByText("Bathroom washbasin pipe leaking").first()).toBeVisible();
+    // Detail card should NOT appear stacked below the multi-complaint list
+    await expect(page.getByText(/Send Follow-up Update/i)).not.toBeVisible();
 
-    // Click the older complaint in the list to switch details
+    // Click the older complaint to open its dedicated separate detail page
     await page
       .getByRole("button", { name: /Bathroom washbasin pipe leaking/i })
       .click();
+    await expect(page).toHaveURL(/\/report\/track\/\d+/);
     await expect(
       page.getByText(/Water is still dripping slightly under the sink\./i),
+    ).toBeVisible();
+
+    // Navigate back to the all-complaints list
+    await page.getByRole("link", { name: /Back to All Complaints/i }).click();
+    await expect(
+      page.getByText(new RegExp(`All Complaints for ${TEST_RESIDENT_EMAIL} \\(2\\)`, "i")),
     ).toBeVisible();
   });
 });

@@ -5,6 +5,7 @@ import { getSessionUser, type AuthUser } from "./lib/api";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { PublicReportPage } from "./pages/PublicReportPage";
+import { PublicTicketDetailPage } from "./pages/PublicTicketDetailPage";
 import { TicketDetailPage } from "./pages/TicketDetailPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { UsersPage } from "./pages/UsersPage";
@@ -32,6 +33,10 @@ export function App() {
       <Routes>
         {/* Public Resident Portal (No login needed) */}
         <Route path="/report" element={<PublicReportPage />} />
+        <Route
+          path="/report/track/:ticketNumber"
+          element={<PublicTicketDetailPage />}
+        />
 
         {/* Staff / Admin Login */}
         <Route

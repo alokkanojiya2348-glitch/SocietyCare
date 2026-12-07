@@ -1,52 +1,31 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
   CheckCircle2,
-  Clock,
+  ChevronRight,
   FileText,
-  RotateCcw,
   Search,
   Send,
   ShieldCheck,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   publicComplaintSchema,
-  publicReplySchema,
   SOCIETY_WINGS,
   trackComplaintSchema,
 } from "@societycare/core";
-import { apiFetch, type ReplyItem } from "../lib/api";
+import {
+  TrackedComplaintCard,
+  type TrackedTicket,
+} from "../components/TrackedComplaintCard";
+import { apiFetch } from "../lib/api";
 import {
   FieldError,
   fieldClass,
   validateWithSchema,
   type FieldErrors,
 } from "../lib/validation";
-import {
-  CategoryBadge,
-  FlatBadge,
-  PriorityBadge,
-  StatusBadge,
-} from "../lib/badges";
-
-interface TrackedTicket {
-  id: string;
-  ticketNumber: number;
-  subject: string;
-  description: string;
-  residentName: string;
-  wing: string | null;
-  flatNumber: string | null;
-  category: "plumbing" | "electrical" | "cleaning_waste" | "security_parking" | "billing_rules" | "general";
-  priority: "low" | "medium" | "high" | "emergency";
-  status: "open" | "in_progress" | "resolved" | "closed";
-  aiAction: string | null;
-  assignedTo: { name: string; department: string | null } | null;
-  createdAt: string;
-  resolvedAt: string | null;
-  replies: ReplyItem[];
-}
+import { FlatBadge, PriorityBadge, StatusBadge } from "../lib/badges";
 
 const DEMO_EXAMPLES = [
   {
@@ -67,7 +46,11 @@ const DEMO_EXAMPLES = [
 ];
 
 export function PublicReportPage() {
-  const [tab, setTab] = useState<"submit" | "track">("submit");
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<"submit" | "track">(
+    searchParams.get("tab") === "track" ? "track" : "submit",
+  );
   const [societyName, setSocietyName] = useState("Greenwood Residency CHS");
 
   // Submit form state
@@ -97,12 +80,6 @@ export function PublicReportPage() {
   const [trackedTickets, setTrackedTickets] = useState<TrackedTicket[]>([]);
   const [trackedTicket, setTrackedTicket] = useState<TrackedTicket | null>(null);
   const [trackedEmail, setTrackedEmail] = useState("");
-
-  // Follow-up reply / reopen state
-  const [replyBody, setReplyBody] = useState("");
-  const [reopenTicket, setReopenTicket] = useState(false);
-  const [replySending, setReplySending] = useState(false);
-  const [replyError, setReplyError] = useState("");
 
   useEffect(() => {
     apiFetch<{ societyName: string }>("/api/public/complaints/info")
@@ -154,16 +131,16 @@ export function PublicReportPage() {
     }
   };
 
-  const validateTrackForm = (nextTicket = trackId, nextEmail = trackEmail) => {
+  const validateTrackForm = useCallback((nextTicket = trackId, nextEmail = trackEmail) => {
     const res = validateWithSchema(trackComplaintSchema, {
       ticketNumber: nextTicket,
       email: nextEmail,
     });
     setTrackFieldErrors(res.errors);
     return res;
-  };
+  }, [trackId, trackEmail]);
 
-  const fetchTracked = async (numStr: string, emailStr: string) => {
+  const fetchTracked = useCallback(async (numStr: string, emailStr: string) => {
     setTrackError("");
     const res = validateTrackForm(numStr, emailStr);
     if (!res.success) return;
@@ -181,68 +158,32 @@ export function PublicReportPage() {
       );
       const list = data.tickets && data.tickets.length > 0 ? data.tickets : [data.ticket];
       setTrackedTickets(list);
-      setTrackedTicket(list[0]);
+      setTrackedTicket(list.length === 1 ? list[0] : null);
       setTrackedEmail(res.data.email);
-      setReplyBody("");
-      setReopenTicket(false);
-      setReplyError("");
     } catch (err) {
       setTrackError((err as Error).message);
     } finally {
       setTracking(false);
     }
-  };
+  }, [validateTrackForm]);
+
+  useEffect(() => {
+    const initialTab = searchParams.get("tab");
+    const initialEmail = searchParams.get("email");
+    if (initialTab === "track") {
+      setTab("track");
+      if (initialEmail) {
+        setTrackId("");
+        setTrackEmail(initialEmail);
+        fetchTracked("", initialEmail);
+      }
+    }
+  }, [searchParams, fetchTracked]);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
     setTrackAttempted(true);
     await fetchTracked(trackId, trackEmail);
-  };
-
-  const handlePublicReply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trackedTicket) return;
-    setReplyError("");
-
-    const res = validateWithSchema(publicReplySchema, {
-      ticketNumber: trackedTicket.ticketNumber,
-      email: trackedEmail || trackEmail,
-      body: replyBody,
-      reopen: reopenTicket,
-    });
-    if (!res.success) {
-      setReplyError(res.errors.body || res.errors.email || "Reply must be at least 2 characters");
-      return;
-    }
-
-    setReplySending(true);
-    try {
-      const apiRes = await apiFetch<{
-        reply: ReplyItem;
-        status: TrackedTicket["status"];
-        resolvedAt: string | null;
-      }>("/api/public/complaints/reply", {
-        method: "POST",
-        body: JSON.stringify(res.data),
-      });
-
-      const updatedTicket: TrackedTicket = {
-        ...trackedTicket,
-        status: apiRes.status,
-        resolvedAt: apiRes.resolvedAt,
-        replies: [...trackedTicket.replies, apiRes.reply],
-      };
-      setTrackedTicket(updatedTicket);
-      setTrackedTickets((prev) =>
-        prev.map((item) => (item.id === updatedTicket.id ? updatedTicket : item)),
-      );
-      setReplyBody("");
-      setReopenTicket(false);
-    } catch (err) {
-      setReplyError((err as Error).message);
-    } finally {
-      setReplySending(false);
-    }
   };
 
   return (
@@ -672,234 +613,55 @@ export function PublicReportPage() {
                   <h3 className="font-display text-sm font-bold text-[#0F1F1C]">
                     All Complaints for {trackedEmail} ({trackedTickets.length})
                   </h3>
-                  <span className="text-xs text-slate-500">Click any complaint to view details</span>
+                  <span className="text-xs text-slate-500">Click any complaint to open details</span>
                 </div>
                 <div className="space-y-2">
-                  {trackedTickets.map((item) => {
-                    const isSelected = trackedTicket?.id === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setTrackedTicket(item);
-                          setReplyBody("");
-                          setReopenTicket(false);
-                          setReplyError("");
-                        }}
-                        className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-left transition-colors ${
-                          isSelected
-                            ? "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30"
-                            : "border-slate-200 bg-slate-50/60 hover:bg-slate-100/80"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-slate-500">
-                              #{item.ticketNumber}
-                            </span>
-                            <FlatBadge wing={item.wing} flatNumber={item.flatNumber} />
-                            <span className="truncate text-sm font-semibold text-slate-900">
-                              {item.subject}
-                            </span>
-                          </div>
-                          <div className="mt-1 text-xs text-slate-500">
-                            {new Date(item.createdAt).toLocaleDateString()} · {item.replies.length}{" "}
-                            {item.replies.length === 1 ? "update" : "updates"}
-                          </div>
+                  {trackedTickets.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/report/track/${item.ticketNumber}?email=${encodeURIComponent(trackedEmail)}`,
+                        )
+                      }
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition-colors hover:border-emerald-400 hover:bg-emerald-50/60"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold text-slate-500">
+                            #{item.ticketNumber}
+                          </span>
+                          <FlatBadge wing={item.wing} flatNumber={item.flatNumber} />
+                          <span className="truncate text-sm font-semibold text-slate-900">
+                            {item.subject}
+                          </span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <PriorityBadge priority={item.priority} />
-                          <StatusBadge status={item.status} />
+                        <div className="mt-1 text-xs text-slate-500">
+                          {new Date(item.createdAt).toLocaleDateString()} · {item.replies.length}{" "}
+                          {item.replies.length === 1 ? "update" : "updates"}
                         </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <PriorityBadge priority={item.priority} />
+                        <StatusBadge status={item.status} />
+                        <ChevronRight className="h-4 w-4 text-slate-400" />
+                      </div>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
 
-            {trackedTicket && (
-              <div className="rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-5 shadow-sm sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-sm font-bold text-slate-500">
-                      #{trackedTicket.ticketNumber}
-                    </span>
-                    <FlatBadge
-                      wing={trackedTicket.wing}
-                      flatNumber={trackedTicket.flatNumber}
-                    />
-                    <CategoryBadge category={trackedTicket.category} />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <PriorityBadge priority={trackedTicket.priority} />
-                    <StatusBadge status={trackedTicket.status} />
-                  </div>
-                </div>
-
-                {/* Live Progress Stepper */}
-                {(() => {
-                  const stepIndex =
-                    trackedTicket.status === "resolved" || trackedTicket.status === "closed"
-                      ? 3
-                      : trackedTicket.status === "in_progress"
-                        ? 2
-                        : 1;
-                  const steps = [
-                    { num: 1, label: "Logged" },
-                    { num: 2, label: "Technician Working" },
-                    { num: 3, label: "Completed" },
-                  ];
-                  return (
-                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3">
-                      {steps.map((s) => {
-                        const active = stepIndex >= s.num;
-                        return (
-                          <div key={s.num} className="flex flex-col items-center text-center">
-                            <div
-                              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                                active
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-slate-200 text-slate-500"
-                              }`}
-                            >
-                              {active && stepIndex > s.num ? "✓" : s.num}
-                            </div>
-                            <span
-                              className={`mt-1 text-[11px] font-semibold ${
-                                active ? "text-emerald-900" : "text-slate-400"
-                              }`}
-                            >
-                              {s.label}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-
-                <h3 className="mt-4 font-display text-lg font-bold text-slate-900">
-                  {trackedTicket.subject}
-                </h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  {trackedTicket.description}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                  <div>
-                    <span className="font-semibold text-slate-800">Assigned Technician: </span>
-                    {trackedTicket.assignedTo
-                      ? `${trackedTicket.assignedTo.name}`
-                      : "Society Office / AI"}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    Logged {new Date(trackedTicket.createdAt).toLocaleString()}
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <h4 className="mb-3 text-xs font-bold tracking-wide text-slate-500 uppercase">
-                    Updates & Replies ({trackedTicket.replies.length})
-                  </h4>
-                  {trackedTicket.replies.length === 0 ? (
-                    <p className="text-sm text-slate-500">
-                      AI triage is running — refresh in a couple of seconds to see the automated update.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {trackedTicket.replies.map((r) => (
-                        <div
-                          key={r.id}
-                          className={`rounded-xl border p-3.5 text-sm ${
-                            r.authorType === "ai"
-                              ? "border-emerald-200 bg-emerald-50/70"
-                              : r.authorType === "resident"
-                                ? "border-sky-200 bg-sky-50/70"
-                                : "border-slate-200 bg-slate-50"
-                          }`}
-                        >
-                          <div className="mb-1 flex items-center justify-between text-xs">
-                            <span className="font-semibold text-slate-900">
-                              {r.authorName}
-                            </span>
-                            <span className="text-slate-500">
-                              {new Date(r.createdAt).toLocaleString()}
-                            </span>
-                          </div>
-                          <p className="whitespace-pre-line text-slate-700">{r.body}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Resident Follow-up & Reopen Form */}
-                <form
-                  onSubmit={handlePublicReply}
-                  noValidate
-                  className="mt-6 space-y-3 border-t border-slate-100 pt-5"
-                >
-                  <label className="block text-xs font-bold tracking-wide text-slate-700 uppercase">
-                    Send Follow-up Update
-                  </label>
-                  <div>
-                    <textarea
-                      rows={3}
-                      value={replyBody}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setReplyBody(val);
-                        if (replyError && val.trim().length >= 2) {
-                          setReplyError("");
-                        }
-                      }}
-                      placeholder="Add a follow-up note or question for the maintenance team..."
-                      aria-invalid={Boolean(replyError)}
-                      className={fieldClass(Boolean(replyError))}
-                    />
-                    <FieldError message={replyError} />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    {trackedTicket.status === "resolved" ||
-                    trackedTicket.status === "closed" ? (
-                      <label className="flex items-center gap-2 text-xs font-medium text-amber-800">
-                        <input
-                          type="checkbox"
-                          checked={reopenTicket}
-                          onChange={(e) => setReopenTicket(e.target.checked)}
-                          className="rounded border-slate-300"
-                        />
-                        Issue not fixed? Re-open this complaint
-                      </label>
-                    ) : (
-                      <span className="text-xs text-slate-500">
-                        Your message will alert the assigned staff.
-                      </span>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={replySending}
-                      className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 sm:text-sm"
-                    >
-                      {reopenTicket ? (
-                        <RotateCcw className="h-4 w-4" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                      {replySending
-                        ? "Sending..."
-                        : reopenTicket
-                          ? "Re-open & Send Reply"
-                          : "Send Follow-up"}
-                    </button>
-                  </div>
-                </form>
-              </div>
+            {trackedTickets.length === 1 && trackedTicket && (
+              <TrackedComplaintCard
+                ticket={trackedTicket}
+                residentEmail={trackedEmail || trackEmail}
+                onUpdated={(updated) => {
+                  setTrackedTicket(updated);
+                  setTrackedTickets([updated]);
+                }}
+              />
             )}
           </div>
         )}
