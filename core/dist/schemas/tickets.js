@@ -18,10 +18,11 @@ export const loginSchema = z.object({
     password: z.string().min(1, "Password is required"),
 });
 export const trackComplaintSchema = z.object({
-    ticketNumber: z.coerce
+    ticketNumber: z.preprocess((val) => (val === "" || val === null || val === undefined ? undefined : val), z.coerce
         .number({ invalid_type_error: "Enter a valid complaint ID" })
         .int("Enter a valid complaint ID")
-        .positive("Enter a valid complaint ID"),
+        .positive("Enter a valid complaint ID")
+        .optional()),
     email: z.string().trim().email("Please enter a valid registered email"),
 });
 export const publicReplySchema = z.object({

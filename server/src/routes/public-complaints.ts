@@ -63,7 +63,27 @@ publicComplaintsRouter.post("/", async (req, res, next) => {
   }
 });
 
-// Resident tracks complaint status by ID + Email
+function serializeTrackedTicket(ticket: any) {
+  return {
+    id: ticket.id,
+    ticketNumber: ticket.ticketNumber,
+    subject: ticket.subject,
+    description: ticket.description,
+    residentName: ticket.residentName,
+    wing: ticket.wing,
+    flatNumber: ticket.flatNumber,
+    category: ticket.category,
+    priority: ticket.priority,
+    status: ticket.status,
+    aiAction: ticket.aiAction,
+    assignedTo: ticket.assignedTo,
+    createdAt: ticket.createdAt,
+    resolvedAt: ticket.resolvedAt,
+    replies: ticket.replies,
+  };
+}
+
+// Resident tracks complaint(s) by Registered Email (and optional Complaint ID)
 publicComplaintsRouter.get("/track", async (req, res, next) => {
   try {
     const parsed = trackComplaintSchema.safeParse({
@@ -73,16 +93,21 @@ publicComplaintsRouter.get("/track", async (req, res, next) => {
 
     if (!parsed.success) {
       res.status(400).json({
-        error: parsed.error.issues[0]?.message || "Valid Complaint ID and Email are required",
+        error: parsed.error.issues[0]?.message || "Valid Registered Email is required",
       });
       return;
     }
 
-    const ticket = await prisma.ticket.findFirst({
-      where: {
-        ticketNumber: parsed.data.ticketNumber,
-        residentEmail: parsed.data.email.toLowerCase(),
-      },
+    const where: any = {
+      residentEmail: parsed.data.email.toLowerCase(),
+    };
+    if (parsed.data.ticketNumber !== undefined) {
+      where.ticketNumber = parsed.data.ticketNumber;
+    }
+
+    const matched = await prisma.ticket.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
       include: {
         assignedTo: {
           select: { name: true, department: true },
@@ -101,31 +126,20 @@ publicComplaintsRouter.get("/track", async (req, res, next) => {
       },
     });
 
-    if (!ticket) {
+    if (matched.length === 0) {
       res.status(404).json({
-        error: "No matching complaint found for that Complaint ID and Email.",
+        error:
+          parsed.data.ticketNumber !== undefined
+            ? "No matching complaint found for that Complaint ID and Email."
+            : "No complaints found for that registered email.",
       });
       return;
     }
 
+    const serialized = matched.map((t: any) => serializeTrackedTicket(t));
     res.json({
-      ticket: {
-        id: ticket.id,
-        ticketNumber: ticket.ticketNumber,
-        subject: ticket.subject,
-        description: ticket.description,
-        residentName: ticket.residentName,
-        wing: ticket.wing,
-        flatNumber: ticket.flatNumber,
-        category: ticket.category,
-        priority: ticket.priority,
-        status: ticket.status,
-        aiAction: ticket.aiAction,
-        assignedTo: ticket.assignedTo,
-        createdAt: ticket.createdAt,
-        resolvedAt: ticket.resolvedAt,
-        replies: ticket.replies,
-      },
+      ticket: serialized[0],
+      tickets: serialized,
     });
   } catch (err) {
     next(err);

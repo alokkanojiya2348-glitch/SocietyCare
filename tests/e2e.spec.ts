@@ -186,4 +186,43 @@ test.describe.serial("SocietyCare End-to-End Browser Flow", () => {
     ).toBeVisible();
     await expect(page.getByText(/^Open$/).first()).toBeVisible();
   });
+
+  test("6. Resident enters ONLY Registered Email (no Complaint ID) to see all their complaints", async ({
+    page,
+  }) => {
+    // Create a second complaint with the same resident email
+    await page.goto("/report");
+    await page.getByPlaceholder("e.g. Rohit Mehta").fill("Playwright Resident");
+    await page.getByPlaceholder("rohit@example.com").fill(TEST_RESIDENT_EMAIL);
+    await page.locator("select").first().selectOption("B");
+    await page.getByPlaceholder("e.g. 402").fill("409");
+    await page
+      .getByPlaceholder("e.g. Bathroom pipe leaking since morning")
+      .fill("Corridor light flickering near B-409");
+    await page
+      .getByPlaceholder(/Share details so the right technician/i)
+      .fill("The LED light outside B-409 has been flickering since yesterday evening.");
+    await page.getByRole("button", { name: /Submit Complaint/i }).click();
+    await expect(page.getByText(/Complaint #\d+ Registered!/i)).toBeVisible();
+
+    // Switch to Track tab, clear Complaint ID, search by email ONLY
+    await page.getByRole("button", { name: /Track Your Complaint/i }).click();
+    await page.getByPlaceholder("e.g. 2").fill("");
+    await page.getByPlaceholder("rohit.b402@example.com").fill(TEST_RESIDENT_EMAIL);
+    await page.getByRole("button", { name: /^Track$/ }).click();
+
+    await expect(
+      page.getByText(new RegExp(`All Complaints for ${TEST_RESIDENT_EMAIL} \\(2\\)`, "i")),
+    ).toBeVisible();
+    await expect(page.getByText("Corridor light flickering near B-409").first()).toBeVisible();
+    await expect(page.getByText("Bathroom washbasin pipe leaking").first()).toBeVisible();
+
+    // Click the older complaint in the list to switch details
+    await page
+      .getByRole("button", { name: /Bathroom washbasin pipe leaking/i })
+      .click();
+    await expect(
+      page.getByText(/Water is still dripping slightly under the sink\./i),
+    ).toBeVisible();
+  });
 });

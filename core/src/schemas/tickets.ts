@@ -31,10 +31,14 @@ export const loginSchema = z.object({
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const trackComplaintSchema = z.object({
-  ticketNumber: z.coerce
-    .number({ invalid_type_error: "Enter a valid complaint ID" })
-    .int("Enter a valid complaint ID")
-    .positive("Enter a valid complaint ID"),
+  ticketNumber: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? undefined : val),
+    z.coerce
+      .number({ invalid_type_error: "Enter a valid complaint ID" })
+      .int("Enter a valid complaint ID")
+      .positive("Enter a valid complaint ID")
+      .optional(),
+  ),
   email: z.string().trim().email("Please enter a valid registered email"),
 });
 

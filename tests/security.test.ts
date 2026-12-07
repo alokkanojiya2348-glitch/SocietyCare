@@ -252,3 +252,24 @@ test("Security 8: Resident follow-up reply requires matching email (404 on misma
   });
   assert.equal(res.status, 404);
 });
+
+test("Security 9: Email-only tracking returns only matching email tickets and hides internal notes", async () => {
+  const wrongEmail = await fetch(
+    `${BASE_URL}/api/public/complaints/track?email=attacker@example.com`,
+  );
+  assert.equal(wrongEmail.status, 404);
+
+  const validRes = await fetch(
+    `${BASE_URL}/api/public/complaints/track?email=sec-test@societycare.local`,
+  );
+  assert.equal(validRes.status, 200);
+  const data = await validRes.json();
+  assert.ok(Array.isArray(data.tickets) && data.tickets.length >= 1);
+  const bodies = (data.tickets as Array<{ replies: Array<{ body: string }> }>)
+    .flatMap((t) => t.replies)
+    .map((r) => r.body);
+  assert.ok(
+    !bodies.some((b) => b.includes("SECRET INTERNAL STAFF NOTE")),
+    "Internal note leaked in email-only track API!",
+  );
+});

@@ -34,14 +34,14 @@ export declare const loginSchema: z.ZodObject<{
 }>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export declare const trackComplaintSchema: z.ZodObject<{
-    ticketNumber: z.ZodNumber;
+    ticketNumber: z.ZodEffects<z.ZodOptional<z.ZodNumber>, number | undefined, unknown>;
     email: z.ZodString;
 }, "strip", z.ZodTypeAny, {
     email: string;
-    ticketNumber: number;
+    ticketNumber?: number | undefined;
 }, {
     email: string;
-    ticketNumber: number;
+    ticketNumber?: unknown;
 }>;
 export type TrackComplaintInput = z.infer<typeof trackComplaintSchema>;
 export declare const publicReplySchema: z.ZodObject<{

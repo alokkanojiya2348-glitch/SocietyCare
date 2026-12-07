@@ -66,6 +66,13 @@ test("Unit 3: trackComplaintSchema coerces positive ticketNumber and rejects 0/n
     email: "resident@example.com",
   });
   assert.equal(invalid.success, false);
+
+  const emailOnly = trackComplaintSchema.safeParse({
+    ticketNumber: "",
+    email: "resident@example.com",
+  });
+  assert.equal(emailOnly.success, true);
+  if (emailOnly.success) assert.equal(emailOnly.data.ticketNumber, undefined);
 });
 
 test("Unit 4: updateTicketSchema, createReplySchema, and createStaffSchema enforce valid enums", () => {
